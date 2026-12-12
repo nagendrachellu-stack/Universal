@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universal Electronics &amp; Furnitures – Retail Management &amp; Price Tag Studio</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <div id="loginView" class="login-screen no-print">
+    <div class="login-card">
+      <img src="/logo.png" alt="Universal Electronics and Furniture" class="login-logo" />
+      <h1>Retail Management &amp; Price Tag Studio</h1>
+
+      <!-- Step 1: Role Selection Cards -->
+      <div id="roleSelectStep">
+        <p class="muted" style="margin-bottom:1rem;"><strong>Select Your Login Type</strong></p>
+        <div class="role-cards-grid">
+          <button type="button" class="role-card" data-role="ADMIN">
+            <span class="role-icon" aria-hidden="true">&#128737;</span>
+            <span class="role-title">ADMIN LOGIN</span>
+            <span class="role-desc">Full Retail &amp; Database Access</span>
+          </button>
+          <button type="button" class="role-card" data-role="STAFF">
+            <span class="role-icon" aria-hidden="true">&#127991;</span>
+            <span class="role-title">STAFF LOGIN</span>
+            <span class="role-desc">Price Tag Generator Only</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 2: Login Form -->
+      <form id="loginForm" class="login-form hidden">
+        <div class="login-role-banner">
+          <span id="selectedRoleLabel">ADMIN LOGIN</span>
+          <button type="button" id="backToRolesBtn" class="btn btn-ghost btn-sm">&larr; Change</button>
+        </div>
+        <div class="form-group">
+          <label for="loginUsername">Username or Email</label>
+          <input type="text" id="loginUsername" required autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" required autocomplete="current-password" />
+        </div>
+        <div id="loginError" class="form-error hidden"></div>
+        <button type="submit" class="btn btn-primary btn-block">Login</button>
+        <button type="button" id="forgotPasswordBtn" class="btn btn-ghost btn-sm">Forgot Password?</button>
+      </form>
+
+      <div class="login-hint">
+        <span>Demo Admin: <code>admin</code> / <code>admin123</code></span>
+        <span>Staff: <code>staff</code> / <code>staff123</code></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="appShell" class="app-shell hidden no-print">
+    <!-- Collapsible Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <img src="/logo.png" alt="Universal Electronics" class="sidebar-logo" />
+        <button id="sidebarToggle" class="icon-btn" title="Toggle Sidebar" aria-label="Toggle Sidebar">&#9776;</button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Main Navigation">
+        <button class="side-btn active admin-only" data-page="dashboard"><span>Dashboard</span></button>
+        <button class="side-btn admin-only" data-page="products"><span>Product Management</span></button>
+        <button class="side-btn" data-page="generator"><span>Price Tag Generator</span></button>
+        <button class="side-btn" data-page="templates"><span>Template Management</span></button>
+        <button class="side-btn" data-page="bulk"><span>Bulk Printing Studio</span></button>
+        <button class="side-btn" data-page="history"><span>Print History</span></button>
+        <button class="side-btn admin-only" data-page="import-export"><span>Import / Export</span></button>
+        <button class="side-btn admin-only" data-page="users"><span>User Management</span></button>
+        <button class="side-btn admin-only" data-page="settings"><span>Application Settings</span></button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-badge">
+          <div class="user-name" id="currentUserName">Admin</div>
+          <div class="user-role" id="currentUserRole">ADMIN</div>
+        </div>
+        <button id="logoutBtn" class="btn btn-outline btn-sm btn-block">Logout</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <header class="workspace-topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" class="icon-btn mobile-only" aria-label="Open Menu">&#9776;</button>
+          <h2 id="pageTitle">Dashboard</h2>
+        </div>
+        <div class="topbar-right">
+          <span class="status-pill"><span class="dot-online"></span> SQLite Connected</span>
+          <button class="btn btn-primary btn-sm" data-goto="generator">+ New Price Tag</button>
+        </div>
+      </header>
+
+      <div id="toast" class="toast hidden" role="status"></div>
+
+      <main class="workspace-content">
+        <!-- 1. DASHBOARD -->
+        <section id="page-dashboard" class="page-panel active">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">Total Products</div>
+              <div class="stat-value" id="statTotalProducts">0</div>
+              <div class="stat-foot">Active records</div>
+            </div>
+            <div class="stat-card accent-red">
+              <div class="stat-label">Total Tags Generated</div>
+              <div class="stat-value" id="statTotalGenerated">0</div>
+              <div class="stat-foot">PDF &amp; Print batches</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Total Tags Printed</div>
+              <div class="stat-value" id="statTotalPrinted">0</div>
+              <div class="stat-foot">Confirmed print jobs</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Products Updated</div>
+              <div class="stat-value" id="statUpdatedProducts">0</div>
+              <div class="stat-foot">With price history</div>
+            </div>
+          </div>
+
+          <div class="dashboard-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>Products by Brand</h3>
+                <span class="muted">Live database breakdown</span>
+              </div>
+              <canvas id="brandChartCanvas" width="460" height="220" class="chart-canvas"></canvas>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Recently Added Products</h3>
+                <button class="btn btn-ghost btn-sm" data-goto="products">View All</button>
+              </div>
+              <div id="recentProductsList" class="recent-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Recent Print Batches</h3>
+                <button class="btn btn-ghost btn-sm" data-goto="history">History</button>
+              </div>
+              <div id="recentBatchesList" class="recent-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Quick Shortcuts</h3>
+              </div>
+              <div class="quick-actions-list">
+                <button class="action-tile" data-goto="generator">
+                  <span class="action-title">Open Price Tag Studio</span>
+                  <span class="action-desc">2.40" &times; 3.34" live editor &amp; 300 DPI PDF</span>
+                </button>
+                <button class="action-tile" data-goto="bulk">
+                  <span class="action-title">Bulk A4 Printing Studio</span>
+                  <span class="action-desc">Arrange multiple tags on A4 Portrait/Landscape</span>
+                </button>
+                <button class="action-tile" data-goto="import-export">
+                  <span class="action-title">Import / Export CSV</span>
+                  <span class="action-desc">Bulk upload products or download backup</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. PRODUCT MANAGEMENT -->
+        <section id="page-products" class="page-panel">
+          <div class="card">
+            <div class="table-toolbar">
+              <input type="search" id="productSearchInput" class="search-input" placeholder="Search by name, brand, model, or ID (UEF-0001)..." />
+              <select id="brandFilterSelect" class="select-input">
+                <option value="">All Brands</option>
+              </select>
+              <select id="productSortSelect" class="select-input">
+                <option value="recent">Recently Added</option>
+                <option value="modified">Recently Modified</option>
+                <option value="lowest-price">Lowest Offer Price</option>
+                <option value="highest-price">Highest Offer Price</option>
+                <option value="name-asc">Name (A-Z)</option>
+                <option value="with-warranty">With Warranty</option>
+                <option value="no-warranty">Without Warranty</option>
+              </select>
+              <button class="btn btn-primary btn-sm" id="addProductShortcutBtn">+ Add Product</button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="product-table">
+                <thead>
+                  <tr>
+                    <th class="col-check"><input type="checkbox" id="selectAllProducts" aria-label="Select all" /></th>
+                    <th>ID</th>
+                    <th>Product Name</th>
+                    <th>Brand</th>
+                    <th>MRP</th>
+                    <th>Store Price</th>
+                    <th>Offer Price</th>
+                    <th>Savings</th>
+                    <th>Warranty</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="productsTableBody"></tbody>
+              </table>
+            </div>
+
+            <div class="pagination-bar">
+              <span id="paginationInfo" class="muted">Showing 0 products</span>
+              <div class="pagination-btns">
+                <button class="btn btn-secondary btn-sm" id="prevPageBtn" disabled>Prev</button>
+                <button class="btn btn-secondary btn-sm" id="nextPageBtn" disabled>Next</button>
+                <button class="btn btn-dark btn-sm" id="sendSelectedToBulkBtn" disabled>Add Selected to Bulk Queue (<span id="selectedProductCount">0</span>)</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. PRICE TAG STUDIO & LIVE EDITOR -->
+        <section id="page-generator" class="page-panel">
+          <div class="generator-layout">
+            <!-- Form + Editor Controls -->
+            <div class="card">
+              <div class="card-header">
+                <h3 id="formHeading">Product Details</h3>
+                <button type="button" class="btn btn-ghost btn-sm" id="clearFormBtn">Clear</button>
+              </div>
+
+              <form id="productForm" novalidate>
+                <input type="hidden" id="editingProductId" value="" />
+                <div class="form-grid">
+                  <div class="form-group full-width">
+                    <label for="productName">Product Name <span class="req">*</span></label>
+                    <input type="text" id="productName" placeholder="e.g., Samsung 55-inch QLED 4K TV" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="productBrand">Brand <span class="opt">(optional)</span></label>
+                    <input type="text" id="productBrand" placeholder="e.g., Samsung" />
+                  </div>
+                  <div class="form-group">
+                    <label for="productModel">Model Number <span class="opt">(optional)</span></label>
+                    <input type="text" id="productModel" placeholder="e.g., QA55Q60CAKLXL" />
+                  </div>
+                  <div class="form-group">
+                    <label for="productMrp">MRP (&#8377;) <span class="req">*</span></label>
+                    <input type="number" id="productMrp" min="0" step="0.01" placeholder="0.00" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="productStorePrice">Store Price (&#8377;) <span class="req">*</span></label>
+                    <input type="number" id="productStorePrice" min="0" step="0.01" placeholder="0.00" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="productOfferPrice">Offer Price (&#8377;) <span class="req">*</span></label>
+                    <input type="number" id="productOfferPrice" min="0" step="0.01" placeholder="0.00" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="calculatedSavings">Savings (&#8377;)</label>
+                    <input type="text" id="calculatedSavings" readonly value="&#8377;0" class="readonly-savings" />
+                  </div>
+                  <div class="form-group full-width">
+                    <label for="productWarranty">Warranty <span class="opt">(optional)</span></label>
+                    <input type="text" id="productWarranty" placeholder="e.g., 1 Year Warranty" value="1 Year Warranty" />
+                  </div>
+                </div>
+
+                <div id="formError" class="form-error hidden"></div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary admin-only" id="saveProductBtn">Save Product</button>
+                  <button type="button" class="btn btn-secondary" id="resetFormBtn">Clear Form</button>
+                </div>
+              </form>
+
+              <hr class="divider" />
+
+              <!-- Visual Tag Editor Controls -->
+              <div class="editor-controls admin-only">
+                <h4>Live Tag Editor</h4>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="templateSelect">Tag Template</label>
+                    <select id="templateSelect" class="select-input">
+                      <option value="classic">Classic Red &amp; White</option>
+                      <option value="black-red">Premium Black &amp; Red</option>
+                      <option value="minimal">Minimal Retail</option>
+                      <option value="bold-offer">Bold Offer</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="editorAlign">Text Alignment</label>
+                    <select id="editorAlign" class="select-input">
+                      <option value="center">Center</option>
+                      <option value="left">Left</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="editorFontSize">Product Title Size (pt)</label>
+                    <input type="range" id="editorFontSize" min="8.5" max="13" step="0.5" value="10.5" />
+                  </div>
+                  <div class="form-group" style="justify-content:flex-end">
+                    <button type="button" class="btn btn-outline btn-sm" id="resetBrandTemplateBtn">Reset Official Template</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live 2.40" x 3.34" Preview -->
+            <div class="card preview-card">
+              <div class="card-header">
+                <h3>Live Price Tag Preview</h3>
+                <span class="badge-dim">2.40" &times; 3.34" &bull; 300 DPI</span>
+              </div>
+
+              <div class="preview-stage">
+                <div id="livePriceTag" class="price-tag tpl-classic">
+                  <div class="tag-top-swoosh"></div>
+                  <div class="tag-header">
+                    <img src="/logo.png" alt="Universal Electronics and Furniture" class="tag-full-logo" />
+                  </div>
+                  <div class="tag-divider"></div>
+                  <div class="tag-product-section">
+                    <div class="tag-product-name" id="previewName">Product Name</div>
+                    <div class="tag-product-meta" id="previewMeta"></div>
+                  </div>
+                  <div class="tag-pricing-grid">
+                    <div class="tag-pricing-left">
+                      <div class="tag-mrp-block">
+                        <div class="price-label">MRP</div>
+                        <div class="mrp-val strike-red" id="previewMrp">&#8377;0</div>
+                      </div>
+                      <div class="tag-store-box">
+                        <div class="price-label">Store Price</div>
+                        <div class="store-val" id="previewStore">&#8377;0</div>
+                      </div>
+                    </div>
+                    <div class="tag-pricing-right">
+                      <div class="starburst-badge">
+                        <div class="offer-label">Offer Price</div>
+                        <div class="offer-val" id="previewOffer">&#8377;0</div>
+                        <div class="save-divider"></div>
+                        <div class="save-word">SAVE</div>
+                        <div class="save-amount" id="previewSavings">&#8377;0</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="tag-bottom-section" id="previewWarrantyBox">
+                    <svg class="warranty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                      <path d="m9 12 2 2 4-4"/>
+                    </svg>
+                    <span id="previewWarranty">1 Year Warranty</span>
+                  </div>
+                  <div class="tag-bottom-swoosh"></div>
+                </div>
+              </div>
+
+              <p class="print-note">Note: Printer hardware margins may affect edge-to-edge output.</p>
+
+              <div class="preview-actions">
+                <button type="button" class="btn btn-primary" id="downloadPdfBtn">Download PDF (2.40" &times; 3.34")</button>
+                <button type="button" class="btn btn-dark" id="printSingleBtn">Print Price Tag</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. TEMPLATE MANAGEMENT -->
+        <section id="page-templates" class="page-panel">
+          <div class="card">
+            <div class="card-header">
+              <h3>Approved Price Tag Templates</h3>
+              <span class="muted">All templates preserve exact 2.40" &times; 3.34" dimensions</span>
+            </div>
+            <div id="templatesGrid" class="templates-grid"></div>
+          </div>
+        </section>
+
+        <!-- 5. BULK PRINTING STUDIO -->
+        <section id="page-bulk" class="page-panel">
+          <div class="card">
+            <div class="card-header">
+              <h3>Bulk Printing Studio</h3>
+              <div class="bulk-actions">
+                <button class="btn btn-secondary btn-sm" id="clearBulkQueueBtn">Clear Queue</button>
+                <button class="btn btn-primary btn-sm" id="bulkPdfBtn" disabled>Download Combined A4 PDF</button>
+                <button class="btn btn-dark btn-sm" id="bulkPrintBtn" disabled>Print A4 Sheet</button>
+              </div>
+            </div>
+
+            <div class="form-grid" style="margin-bottom:1rem;">
+              <div class="form-group">
+                <label for="bulkOrientation">A4 Orientation</label>
+                <select id="bulkOrientation" class="select-input">
+                  <option value="portrait">A4 Portrait (3 &times; 3 = 9 tags/page)</option>
+                  <option value="landscape">A4 Landscape (4 &times; 2 = 8 tags/page)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="bulkCutLines">Cut Lines</label>
+                <select id="bulkCutLines" class="select-input">
+                  <option value="none">No Cut Lines</option>
+                  <option value="dashed">Dashed Cut Guides</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="bulkQueueList" class="recent-list"></div>
+          </div>
+        </section>
+
+        <!-- 6. PRINT HISTORY -->
+        <section id="page-history" class="page-panel">
+          <div class="card">
+            <div class="card-header">
+              <h3>Print &amp; PDF Batch History</h3>
+            </div>
+            <div class="table-responsive">
+              <table class="product-table">
+                <thead>
+                  <tr>
+                    <th>Date &amp; Time</th>
+                    <th>Batch Name</th>
+                    <th>Action</th>
+                    <th>Tags</th>
+                    <th>Layout</th>
+                    <th>User</th>
+                    <th>Reprint</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. IMPORT / EXPORT -->
+        <section id="page-import-export" class="page-panel">
+          <div class="dashboard-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>Import Products (CSV)</h3>
+              </div>
+              <p class="muted" style="margin-bottom:0.75rem;">
+                Upload a CSV file with columns: <code>name,brand,model,mrp,store_price,offer_price,warranty</code>
+              </p>
+              <input type="file" id="csvImportInput" accept=".csv" class="form-control" />
+              <div id="csvPreviewBox" class="hidden" style="margin-top:1rem;">
+                <p id="csvPreviewSummary" class="muted"></p>
+                <button id="confirmCsvImportBtn" class="btn btn-primary btn-sm" style="margin-top:0.5rem;">Confirm Import</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Export Product Database</h3>
+              </div>
+              <div class="quick-actions-list">
+                <button id="exportCsvBtn" class="action-tile">
+                  <span class="action-title">Export as CSV (Excel Compatible)</span>
+                  <span class="action-desc">Download all products in .csv format</span>
+                </button>
+                <button id="exportJsonBtn" class="action-tile">
+                  <span class="action-title">Export Full JSON Backup</span>
+                  <span class="action-desc">Download complete product records</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. USER MANAGEMENT (ADMIN) -->
+        <section id="page-users" class="page-panel">
+          <div class="dashboard-grid">
+            <div class="card">
+              <div class="card-header"><h3>Add Staff / Admin User</h3></div>
+              <form id="addUserForm" class="form-grid">
+                <div class="form-group">
+                  <label for="newUsername">Username</label>
+                  <input type="text" id="newUsername" required />
+                </div>
+                <div class="form-group">
+                  <label for="newFullName">Full Name</label>
+                  <input type="text" id="newFullName" required />
+                </div>
+                <div class="form-group">
+                  <label for="newUserRole">Role</label>
+                  <select id="newUserRole" class="select-input">
+                    <option value="STAFF">STAFF</option>
+                    <option value="ADMIN">ADMIN</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="newUserPassword">Password</label>
+                  <input type="password" id="newUserPassword" required />
+                </div>
+                <div class="form-group full-width">
+                  <button type="submit" class="btn btn-primary btn-sm">Create User</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><h3>Registered Users</h3></div>
+              <div class="table-responsive">
+                <table class="product-table">
+                  <thead><tr><th>Username</th><th>Name</th><th>Role</th></tr></thead>
+                  <tbody id="usersTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. APPLICATION SETTINGS (ADMIN) -->
+        <section id="page-settings" class="page-panel">
+          <div class="card" style="max-width:640px;">
+            <div class="card-header"><h3>Application Settings</h3></div>
+            <form id="settingsForm" class="form-grid">
+              <div class="form-group full-width">
+                <label for="settingShopName">Shop Name</label>
+                <input type="text" id="settingShopName" />
+              </div>
+              <div class="form-group">
+                <label for="settingDefaultWarranty">Default Warranty</label>
+                <input type="text" id="settingDefaultWarranty" />
+              </div>
+              <div class="form-group">
+                <label for="settingStoreGteOffer">Store Price &ge; Offer Price</label>
+                <select id="settingStoreGteOffer" class="select-input">
+                  <option value="true">Enforce (Store &ge; Offer)</option>
+                  <option value="false">Allow Any Valid Price</option>
+                </select>
+              </div>
+              <div class="form-group full-width">
+                <button type="submit" class="btn btn-primary">Save Settings</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Dedicated Print Container -->
+  <div id="printArea" class="print-only"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
