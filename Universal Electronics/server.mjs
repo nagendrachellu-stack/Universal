@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3000;
-const DB_PATH = path.join(__dirname, 'universal_electronics.db');
+const DB_PATH = process.env.VERCEL
+  ? '/tmp/universal_electronics.db'
+  : path.join(__dirname, 'universal_electronics.db');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
 const db = new DatabaseSync(DB_PATH);
@@ -165,6 +167,9 @@ function sendJson(res, status, data) {
 }
 
 function readBody(req) {
+  if (req.body !== undefined && req.body !== null) {
+    return Promise.resolve(typeof req.body === 'string' ? JSON.parse(req.body) : req.body);
+  }
   return new Promise((resolve, reject) => {
     let body = '';
     req.on('data', chunk => {
@@ -496,6 +501,10 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
-  console.log(`Universal Electronics & Furnitures Retail Platform running at http://localhost:${PORT}`);
-});
+export default server;
+
+if (!process.env.VERCEL) {
+  server.listen(PORT, () => {
+    console.log(`Universal Electronics & Furnitures Retail Platform running at http://localhost:${PORT}`);
+  });
+}
