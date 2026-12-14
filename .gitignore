@@ -3,3 +3,4 @@ universal_electronics.db
 node_modules/
 .vercel
 .env*
+.runtime_secret

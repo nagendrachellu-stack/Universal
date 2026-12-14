@@ -3,86 +3,148 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Universal Electronics &amp; Furnitures – Retail Management &amp; Price Tag Studio</title>
-  <link rel="stylesheet" href="/styles.css" />
+  <title>Universal Electronics &amp; Furniture – Retail ERP &amp; Price Tag Studio</title>
+  <link rel="stylesheet" href="/styles.css?v=2" />
 </head>
 <body>
   <!-- LOGIN VIEW -->
   <div id="loginView" class="login-screen no-print">
     <div class="login-card">
+      <div class="login-brand-pill">Universal Electronics &amp; Furniture</div>
       <img src="/logo.png" alt="Universal Electronics and Furniture" class="login-logo" />
-      <h1>Retail Management &amp; Price Tag Studio</h1>
+      <h1>Retail ERP &amp; Billing Portal</h1>
 
-      <!-- Step 1: Role Selection Cards -->
+      <!-- Role Selection Cards (Admin & Staff only) -->
       <div id="roleSelectStep">
-        <p class="muted" style="margin-bottom:1rem;"><strong>Select Your Login Type</strong></p>
+        <p class="muted" style="margin-bottom:0.85rem;">Select your role to continue</p>
         <div class="role-cards-grid">
           <button type="button" class="role-card" data-role="ADMIN">
-            <span class="role-icon" aria-hidden="true">&#128737;</span>
-            <span class="role-title">ADMIN LOGIN</span>
-            <span class="role-desc">Full Retail &amp; Database Access</span>
+            <span class="role-icon-box" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </span>
+            <span class="role-title">1. ADMIN LOGIN</span>
+            <span class="role-desc">Catalog, Inventory, Tags, Invoices &amp; Settings</span>
           </button>
           <button type="button" class="role-card" data-role="STAFF">
-            <span class="role-icon" aria-hidden="true">&#127991;</span>
-            <span class="role-title">STAFF LOGIN</span>
-            <span class="role-desc">Price Tag Generator Only</span>
+            <span class="role-icon-box" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+            </span>
+            <span class="role-title">2. STAFF LOGIN</span>
+            <span class="role-desc">Price Tags, Bulk Print &amp; GST Invoices</span>
           </button>
         </div>
       </div>
 
-      <!-- Step 2: Login Form -->
+      <!-- Login Form -->
       <form id="loginForm" class="login-form hidden">
         <div class="login-role-banner">
           <span id="selectedRoleLabel">ADMIN LOGIN</span>
           <button type="button" id="backToRolesBtn" class="btn btn-ghost btn-sm">&larr; Change</button>
         </div>
         <div class="form-group">
-          <label for="loginUsername">Username or Email</label>
-          <input type="text" id="loginUsername" required autocomplete="username" />
+          <label for="loginUsername">Username</label>
+          <input type="text" id="loginUsername" required autocomplete="username" placeholder="Enter username" />
         </div>
         <div class="form-group">
           <label for="loginPassword">Password</label>
-          <input type="password" id="loginPassword" required autocomplete="current-password" />
+          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Enter password" />
         </div>
         <div id="loginError" class="form-error hidden"></div>
-        <button type="submit" class="btn btn-primary btn-block">Login</button>
+        <button type="submit" class="btn btn-primary btn-block" id="loginSubmitBtn">Sign In</button>
         <button type="button" id="forgotPasswordBtn" class="btn btn-ghost btn-sm">Forgot Password?</button>
       </form>
-
-      <div class="login-hint">
-        <span>Demo Admin: <code>admin</code> / <code>admin123</code></span>
-        <span>Staff: <code>staff</code> / <code>staff123</code></span>
-      </div>
     </div>
   </div>
 
   <!-- MAIN APP SHELL -->
   <div id="appShell" class="app-shell hidden no-print">
-    <!-- Collapsible Sidebar -->
-    <aside id="sidebar" class="sidebar">
-      <div class="sidebar-header">
-        <img src="/logo.png" alt="Universal Electronics" class="sidebar-logo" />
-        <button id="sidebarToggle" class="icon-btn" title="Toggle Sidebar" aria-label="Toggle Sidebar">&#9776;</button>
-      </div>
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
 
-      <nav class="sidebar-nav" aria-label="Main Navigation">
-        <button class="side-btn active admin-only" data-page="dashboard"><span>Dashboard</span></button>
-        <button class="side-btn admin-only" data-page="products"><span>Product Management</span></button>
-        <button class="side-btn" data-page="generator"><span>Price Tag Generator</span></button>
-        <button class="side-btn" data-page="templates"><span>Template Management</span></button>
-        <button class="side-btn" data-page="bulk"><span>Bulk Printing Studio</span></button>
-        <button class="side-btn" data-page="history"><span>Print History</span></button>
-        <button class="side-btn admin-only" data-page="import-export"><span>Import / Export</span></button>
-        <button class="side-btn admin-only" data-page="users"><span>User Management</span></button>
-        <button class="side-btn admin-only" data-page="settings"><span>Application Settings</span></button>
-      </nav>
+    <!-- Collapsible Deep Navy Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div>
+        <div class="sidebar-header">
+          <div class="sidebar-brand">
+            <div class="brand-mark" aria-hidden="true">UEF</div>
+            <div class="brand-text">
+              <span class="brand-name">Universal Electronics</span>
+              <span class="brand-sub">&amp; Furniture ERP</span>
+            </div>
+          </div>
+          <button id="sidebarToggle" class="icon-btn" title="Toggle Sidebar" aria-label="Toggle Sidebar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Main Navigation">
+          <div class="nav-group-label admin-only">Overview</div>
+          <button class="side-btn active admin-only" data-page="dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            <span>Dashboard</span>
+          </button>
+
+          <div class="nav-group-label admin-only">Catalog &amp; Stock</div>
+          <button class="side-btn admin-only" data-page="products">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+            <span>Products</span>
+          </button>
+          <button class="side-btn admin-only" data-page="inventory">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span>Inventory</span>
+          </button>
+
+          <div class="nav-group-label">Print &amp; Tags</div>
+          <button class="side-btn" data-page="generator">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+            <span>Price Tag Studio</span>
+          </button>
+          <button class="side-btn" data-page="templates">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+            <span>Templates</span>
+          </button>
+          <button class="side-btn" data-page="bulk">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
+            <span>Bulk Printing</span>
+          </button>
+          <button class="side-btn" data-page="history">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Print History</span>
+          </button>
+
+          <div class="nav-group-label">Billing</div>
+          <a href="/invoice.html" class="side-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>GST Invoice</span>
+          </a>
+
+          <div class="nav-group-label admin-only">Administration</div>
+          <button class="side-btn admin-only" data-page="import-export">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>Import / Export</span>
+          </button>
+          <button class="side-btn admin-only" data-page="users">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Users</span>
+          </button>
+          <button class="side-btn admin-only" data-page="settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Settings &amp; Audit</span>
+          </button>
+        </nav>
+      </div>
 
       <div class="sidebar-footer">
         <div class="user-badge">
-          <div class="user-name" id="currentUserName">Admin</div>
-          <div class="user-role" id="currentUserRole">ADMIN</div>
+          <div class="user-avatar" id="currentUserAvatar">A</div>
+          <div class="user-details">
+            <div class="user-name" id="currentUserName">Admin</div>
+            <div class="user-role" id="currentUserRole">ADMIN</div>
+          </div>
         </div>
-        <button id="logoutBtn" class="btn btn-outline btn-sm btn-block">Logout</button>
+        <button id="logoutBtn" class="btn btn-logout btn-sm btn-block">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span class="logout-label">Sign Out</span>
+        </button>
       </div>
     </aside>
 
@@ -90,86 +152,171 @@
     <div class="workspace">
       <header class="workspace-topbar">
         <div class="topbar-left">
-          <button id="mobileMenuBtn" class="icon-btn mobile-only" aria-label="Open Menu">&#9776;</button>
-          <h2 id="pageTitle">Dashboard</h2>
+          <button id="mobileMenuBtn" class="icon-btn mobile-only" aria-label="Open Menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="topbar-titles">
+            <div id="breadcrumbTrail" class="breadcrumb">
+              <span>Universal ERP</span> <span>/</span> <span class="crumb-current">Dashboard</span>
+            </div>
+            <h1 id="pageTitle">Dashboard</h1>
+          </div>
         </div>
+
         <div class="topbar-right">
-          <span class="status-pill"><span class="dot-online"></span> SQLite Connected</span>
+          <div id="globalSearchWrap" class="global-search-wrap admin-only">
+            <svg class="global-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="globalProductSearch" class="global-search-input" placeholder="Search products or SKU..." aria-label="Global product search" autocomplete="off" />
+            <div id="globalSearchResults" class="global-search-results hidden"></div>
+          </div>
+
+          <button type="button" id="headerAlertsBtn" class="alert-pill-btn admin-only hidden" title="View Low &amp; Out-of-Stock Alerts">
+            <span class="dot-warn"></span>
+            <span id="headerAlertsCount">0</span> Alerts
+          </button>
+
+          <span class="status-pill" id="dbStatusBadge"><span class="dot-online"></span> Checking DB...</span>
           <button class="btn btn-primary btn-sm" data-goto="generator">+ New Price Tag</button>
         </div>
       </header>
 
-      <div id="toast" class="toast hidden" role="status"></div>
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
       <main class="workspace-content">
         <!-- 1. DASHBOARD -->
         <section id="page-dashboard" class="page-panel active">
+          <!-- KPI Row -->
           <div class="stats-grid">
-            <div class="stat-card">
-              <div class="stat-label">Total Products</div>
+            <div class="stat-card tone-blue">
+              <div class="stat-top-row">
+                <span class="stat-label">Total Products</span>
+                <span class="stat-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                </span>
+              </div>
               <div class="stat-value" id="statTotalProducts">0</div>
-              <div class="stat-foot">Active records</div>
+              <div class="stat-foot" id="statInactiveSummary">0 deactivated items</div>
             </div>
-            <div class="stat-card accent-red">
-              <div class="stat-label">Total Tags Generated</div>
-              <div class="stat-value" id="statTotalGenerated">0</div>
-              <div class="stat-foot">PDF &amp; Print batches</div>
+
+            <div class="stat-card tone-teal">
+              <div class="stat-top-row">
+                <span class="stat-label">Total Stock Units</span>
+                <span class="stat-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                </span>
+              </div>
+              <div class="stat-value" id="statTotalStock">0</div>
+              <div class="stat-foot" id="statInventorySummary">0 available &bull; 0 reserved</div>
             </div>
-            <div class="stat-card">
-              <div class="stat-label">Total Tags Printed</div>
-              <div class="stat-value" id="statTotalPrinted">0</div>
-              <div class="stat-foot">Confirmed print jobs</div>
+
+            <div class="stat-card tone-amber">
+              <div class="stat-top-row">
+                <span class="stat-label">Low Stock Products</span>
+                <span class="stat-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </span>
+              </div>
+              <div class="stat-value" id="statLowStockCount">0</div>
+              <div class="stat-foot">Available &le; reorder level</div>
             </div>
-            <div class="stat-card">
-              <div class="stat-label">Products Updated</div>
-              <div class="stat-value" id="statUpdatedProducts">0</div>
-              <div class="stat-foot">With price history</div>
+
+            <div class="stat-card tone-red">
+              <div class="stat-top-row">
+                <span class="stat-label">Out of Stock</span>
+                <span class="stat-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                </span>
+              </div>
+              <div class="stat-value" id="statOutOfStockCount">0</div>
+              <div class="stat-foot">Zero available units</div>
             </div>
+
+            <div class="stat-card tone-violet">
+              <div class="stat-top-row">
+                <span class="stat-label">Total Invoices</span>
+                <span class="stat-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                </span>
+              </div>
+              <div class="stat-value" id="statTotalInvoices">0</div>
+              <div class="stat-foot"><span id="statTotalGenerated">0</span> tags generated</div>
+            </div>
+
+            <div class="stat-card tone-green">
+              <div class="stat-top-row">
+                <span class="stat-label">Recorded Sales</span>
+                <span class="stat-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                </span>
+              </div>
+              <div class="stat-value" id="statTotalRevenue">&#8377;0</div>
+              <div class="stat-foot" id="statTaxSummary">GST &#8377;0 across saved bills</div>
+            </div>
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="quick-actions-grid">
+            <button type="button" class="quick-action-btn" id="qaAddProductBtn">
+              <span class="qa-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+              <span><span class="qa-title">Add Product</span><span class="qa-sub">Create catalog SKU</span></span>
+            </button>
+            <button type="button" class="quick-action-btn" data-goto="inventory">
+              <span class="qa-icon teal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></span>
+              <span><span class="qa-title">Update Stock</span><span class="qa-sub">Adjust &amp; track levels</span></span>
+            </button>
+            <button type="button" class="quick-action-btn" data-goto="generator">
+              <span class="qa-icon violet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/></svg></span>
+              <span><span class="qa-title">Create Price Tag</span><span class="qa-sub">2.40" &times; 3.34" showroom</span></span>
+            </button>
+            <button type="button" class="quick-action-btn" data-goto="bulk">
+              <span class="qa-icon amber"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></span>
+              <span><span class="qa-title">Bulk Print</span><span class="qa-sub">A4 multi-tag sheets</span></span>
+            </button>
+            <a href="/invoice.html" class="quick-action-btn">
+              <span class="qa-icon green"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+              <span><span class="qa-title">Create GST Invoice</span><span class="qa-sub">A4 customer bill</span></span>
+            </a>
           </div>
 
           <div class="dashboard-grid">
             <div class="card">
               <div class="card-header">
-                <h3>Products by Brand</h3>
-                <span class="muted">Live database breakdown</span>
+                <h3>Low Stock &amp; Out-of-Stock Alerts</h3>
+                <button class="btn btn-ghost btn-sm" data-goto="inventory">Open Inventory &rarr;</button>
               </div>
-              <canvas id="brandChartCanvas" width="460" height="220" class="chart-canvas"></canvas>
+              <div id="lowStockAlertsList" class="recent-list"></div>
             </div>
 
             <div class="card">
               <div class="card-header">
-                <h3>Recently Added Products</h3>
-                <button class="btn btn-ghost btn-sm" data-goto="products">View All</button>
+                <h3>Recent Products</h3>
+                <button class="btn btn-ghost btn-sm" data-goto="products">View All &rarr;</button>
               </div>
               <div id="recentProductsList" class="recent-list"></div>
             </div>
 
             <div class="card">
               <div class="card-header">
+                <h3>Recent Invoices</h3>
+                <a href="/invoice.html" class="btn btn-ghost btn-sm">Open Billing &rarr;</a>
+              </div>
+              <div id="recentInvoicesList" class="recent-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
                 <h3>Recent Print Batches</h3>
-                <button class="btn btn-ghost btn-sm" data-goto="history">History</button>
+                <button class="btn btn-ghost btn-sm" data-goto="history">History &rarr;</button>
               </div>
               <div id="recentBatchesList" class="recent-list"></div>
             </div>
 
             <div class="card">
               <div class="card-header">
-                <h3>Quick Shortcuts</h3>
+                <h3>Catalog Brand Breakdown</h3>
+                <span class="muted">Active SKUs</span>
               </div>
-              <div class="quick-actions-list">
-                <button class="action-tile" data-goto="generator">
-                  <span class="action-title">Open Price Tag Studio</span>
-                  <span class="action-desc">2.40" &times; 3.34" live editor &amp; 300 DPI PDF</span>
-                </button>
-                <button class="action-tile" data-goto="bulk">
-                  <span class="action-title">Bulk A4 Printing Studio</span>
-                  <span class="action-desc">Arrange multiple tags on A4 Portrait/Landscape</span>
-                </button>
-                <button class="action-tile" data-goto="import-export">
-                  <span class="action-title">Import / Export CSV</span>
-                  <span class="action-desc">Bulk upload products or download backup</span>
-                </button>
-              </div>
+              <div id="brandBreakdownList" class="brand-bars"></div>
             </div>
           </div>
         </section>
@@ -177,21 +324,37 @@
         <!-- 2. PRODUCT MANAGEMENT -->
         <section id="page-products" class="page-panel">
           <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Product Catalog</h3>
+                <span class="muted">Manage product pricing, SKUs, categories, and availability</span>
+              </div>
+              <button class="btn btn-primary btn-sm" id="addProductShortcutBtn">+ Add Product</button>
+            </div>
+
             <div class="table-toolbar">
-              <input type="search" id="productSearchInput" class="search-input" placeholder="Search by name, brand, model, or ID (UEF-0001)..." />
-              <select id="brandFilterSelect" class="select-input">
+              <input type="search" id="productSearchInput" class="search-input" placeholder="Search by product name, SKU, brand, model..." aria-label="Search products" />
+              <select id="categoryFilterSelect" class="select-input" aria-label="Filter by category">
+                <option value="">All Categories</option>
+              </select>
+              <select id="brandFilterSelect" class="select-input" aria-label="Filter by brand">
                 <option value="">All Brands</option>
               </select>
-              <select id="productSortSelect" class="select-input">
+              <select id="productStatusFilter" class="select-input" aria-label="Filter by status">
+                <option value="active">Active Only</option>
+                <option value="inactive">Deactivated</option>
+                <option value="all">All Statuses</option>
+              </select>
+              <select id="productSortSelect" class="select-input" aria-label="Sort products">
                 <option value="recent">Recently Added</option>
                 <option value="modified">Recently Modified</option>
-                <option value="lowest-price">Lowest Offer Price</option>
-                <option value="highest-price">Highest Offer Price</option>
+                <option value="lowest-price">Lowest Selling Price</option>
+                <option value="highest-price">Highest Selling Price</option>
                 <option value="name-asc">Name (A-Z)</option>
-                <option value="with-warranty">With Warranty</option>
-                <option value="no-warranty">Without Warranty</option>
+                <option value="stock-low">Lowest Stock First</option>
+                <option value="low-stock">Low Stock Only</option>
+                <option value="out-of-stock">Out of Stock</option>
               </select>
-              <button class="btn btn-primary btn-sm" id="addProductShortcutBtn">+ Add Product</button>
             </div>
 
             <div class="table-responsive">
@@ -199,14 +362,14 @@
                 <thead>
                   <tr>
                     <th class="col-check"><input type="checkbox" id="selectAllProducts" aria-label="Select all" /></th>
-                    <th>ID</th>
                     <th>Product Name</th>
+                    <th>SKU</th>
                     <th>Brand</th>
+                    <th>Category</th>
                     <th>MRP</th>
-                    <th>Store Price</th>
-                    <th>Offer Price</th>
-                    <th>Savings</th>
-                    <th>Warranty</th>
+                    <th>Selling Price</th>
+                    <th>Available Stock</th>
+                    <th>Status</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -219,230 +382,483 @@
               <div class="pagination-btns">
                 <button class="btn btn-secondary btn-sm" id="prevPageBtn" disabled>Prev</button>
                 <button class="btn btn-secondary btn-sm" id="nextPageBtn" disabled>Next</button>
-                <button class="btn btn-dark btn-sm" id="sendSelectedToBulkBtn" disabled>Add Selected to Bulk Queue (<span id="selectedProductCount">0</span>)</button>
+                <button class="btn btn-dark btn-sm" id="sendSelectedToBulkBtn" disabled>Add to Bulk Queue (<span id="selectedProductCount">0</span>)</button>
+                <button class="btn btn-danger btn-sm" id="bulkDeactivateBtn" disabled>Deactivate Selected</button>
+                <button class="btn btn-outline btn-sm" id="bulkReactivateBtn" disabled>Restore Selected</button>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- 3. PRICE TAG STUDIO & LIVE EDITOR -->
+        <!-- 3. INVENTORY MANAGEMENT -->
+        <section id="page-inventory" class="page-panel">
+          <div class="stats-grid">
+            <div class="stat-card tone-blue">
+              <span class="stat-label">On-Hand Stock</span>
+              <div class="stat-value" id="invOnHandTotal">0</div>
+              <span class="stat-foot">Total physical units</span>
+            </div>
+            <div class="stat-card tone-violet">
+              <span class="stat-label">Reserved Stock</span>
+              <div class="stat-value" id="invReservedTotal">0</div>
+              <span class="stat-foot">Held for orders</span>
+            </div>
+            <div class="stat-card tone-red">
+              <span class="stat-label">Damaged Stock</span>
+              <div class="stat-value" id="invDamagedTotal">0</div>
+              <span class="stat-foot">Unsellable / service</span>
+            </div>
+            <div class="stat-card tone-teal">
+              <span class="stat-label">Available Stock</span>
+              <div class="stat-value" id="invAvailableTotal">0</div>
+              <span class="stat-foot">On-hand &minus; Reserved &minus; Damaged</span>
+            </div>
+            <div class="stat-card tone-amber">
+              <span class="stat-label">Low Stock SKUs</span>
+              <div class="stat-value" id="invLowCount">0</div>
+              <span class="stat-foot"><span id="invOutCount">0</span> out of stock</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="tab-pills">
+                <button type="button" class="tab-pill active" id="invTabLevels">Stock Levels</button>
+                <button type="button" class="tab-pill" id="invTabMovements">Stock Movement History</button>
+              </div>
+              <span class="muted">Atomic stock updates; printing tags never alters stock</span>
+            </div>
+
+            <!-- Stock Levels View -->
+            <div id="invLevelsPanel">
+              <div class="table-toolbar">
+                <input type="search" id="invSearchInput" class="search-input" placeholder="Search SKU, product, brand, category..." />
+                <select id="invCategoryFilter" class="select-input"><option value="">All Categories</option></select>
+                <select id="invBrandFilter" class="select-input"><option value="">All Brands</option></select>
+                <select id="invStatusFilter" class="select-input">
+                  <option value="recent">All Active Stock</option>
+                  <option value="low-stock">Low Stock (&le; Reorder)</option>
+                  <option value="out-of-stock">Out of Stock (0)</option>
+                  <option value="in-stock">Healthy Stock</option>
+                  <option value="has-reserved">Has Reserved</option>
+                  <option value="has-damaged">Has Damaged</option>
+                </select>
+              </div>
+              <div class="table-responsive">
+                <table class="product-table">
+                  <thead>
+                    <tr>
+                      <th>SKU</th>
+                      <th>Product</th>
+                      <th>Category</th>
+                      <th>On-Hand</th>
+                      <th>Reserved</th>
+                      <th>Damaged</th>
+                      <th>Available</th>
+                      <th>Reorder Lvl</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="inventoryTableBody"></tbody>
+                </table>
+              </div>
+              <div class="pagination-bar">
+                <span id="invPaginationInfo" class="muted">Showing 0 items</span>
+                <div class="pagination-btns">
+                  <button class="btn btn-secondary btn-sm" id="invPrevBtn" disabled>Prev</button>
+                  <button class="btn btn-secondary btn-sm" id="invNextBtn" disabled>Next</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stock Movement History View -->
+            <div id="invMovementsPanel" class="hidden">
+              <div class="table-toolbar">
+                <input type="search" id="invMovSearchInput" class="search-input" placeholder="Search movement by product, SKU, user, or note..." />
+                <select id="invMovTypeFilter" class="select-input">
+                  <option value="">All Movement Types</option>
+                  <option value="restock">Restock</option>
+                  <option value="sale">Sale / Dispatch</option>
+                  <option value="reserve">Reserve</option>
+                  <option value="release">Release Reserve</option>
+                  <option value="damage">Mark Damaged</option>
+                  <option value="repair">Repair</option>
+                  <option value="adjustment">Manual Adjustment</option>
+                </select>
+                <button type="button" class="btn btn-outline btn-sm" id="refreshMovementsBtn">Refresh</button>
+              </div>
+              <div class="table-responsive">
+                <table class="product-table">
+                  <thead>
+                    <tr>
+                      <th>Date &amp; Time</th>
+                      <th>Product</th>
+                      <th>Type</th>
+                      <th>Change</th>
+                      <th>On-Hand</th>
+                      <th>Reserved / Damaged</th>
+                      <th>Note</th>
+                      <th>User</th>
+                    </tr>
+                  </thead>
+                  <tbody id="movementsTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. PRICE TAG STUDIO -->
         <section id="page-generator" class="page-panel">
           <div class="generator-layout">
-            <!-- Form + Editor Controls -->
+            <!-- Left Panel: Product Selector, Tag Information, Theme & Display Options -->
             <div class="card">
               <div class="card-header">
-                <h3 id="formHeading">Product Details</h3>
-                <button type="button" class="btn btn-ghost btn-sm" id="clearFormBtn">Clear</button>
+                <div>
+                  <h3>Price Tag Workspace</h3>
+                  <span class="muted">Customize tag content, showroom theme, and display fields</span>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="resetFormBtn">Clear Fields</button>
+              </div>
+
+              <!-- Admin Product Selector -->
+              <div id="studioProductPickerWrap" class="admin-only" style="margin-bottom:1rem;padding:0.8rem;background:var(--blue-light);border:1px solid #BFDBFE;border-radius:10px;">
+                <div class="form-group">
+                  <label for="studioProductSelect">Load from Product Catalog <span class="opt">(optional auto-fill)</span></label>
+                  <div style="display:flex;gap:0.5rem;">
+                    <select id="studioProductSelect" class="select-input" style="flex:1;">
+                      <option value="">-- Enter Custom Tag or Choose Product --</option>
+                    </select>
+                    <button type="button" class="btn btn-outline btn-sm" id="studioClearSelectionBtn">Custom</button>
+                  </div>
+                </div>
               </div>
 
               <form id="productForm" novalidate>
                 <input type="hidden" id="editingProductId" value="" />
                 <div class="form-grid">
-                  <div class="form-group full-width">
-                    <label for="productName">Product Name <span class="req">*</span></label>
-                    <input type="text" id="productName" placeholder="e.g., Samsung 55-inch QLED 4K TV" required />
-                  </div>
                   <div class="form-group">
-                    <label for="productBrand">Brand <span class="opt">(optional)</span></label>
-                    <input type="text" id="productBrand" placeholder="e.g., Samsung" />
+                    <label for="productBrand">Brand Name <span class="opt">(only shown if entered)</span></label>
+                    <input type="text" id="productBrand" list="brandSuggestions" placeholder="e.g., Samsung, LG, Duroflex" />
+                    <datalist id="brandSuggestions">
+                      <option value="Samsung"></option>
+                      <option value="LG"></option>
+                      <option value="Sony"></option>
+                      <option value="Whirlpool"></option>
+                      <option value="Godrej"></option>
+                      <option value="Haier"></option>
+                      <option value="Voltas"></option>
+                      <option value="Blue Star"></option>
+                      <option value="IFB"></option>
+                      <option value="Onida"></option>
+                      <option value="Daikin"></option>
+                      <option value="Mitsubishi"></option>
+                      <option value="O General"></option>
+                      <option value="Duroflex"></option>
+                      <option value="Sleepwell"></option>
+                      <option value="Wakefit"></option>
+                      <option value="Prestige"></option>
+                      <option value="Preethi"></option>
+                      <option value="Bosch"></option>
+                      <option value="Panasonic"></option>
+                      <option value="TCL"></option>
+                      <option value="Hisense"></option>
+                    </datalist>
                   </div>
                   <div class="form-group">
                     <label for="productModel">Model Number <span class="opt">(optional)</span></label>
-                    <input type="text" id="productModel" placeholder="e.g., QA55Q60CAKLXL" />
-                  </div>
-                  <div class="form-group">
-                    <label for="productMrp">MRP (&#8377;) <span class="req">*</span></label>
-                    <input type="number" id="productMrp" min="0" step="0.01" placeholder="0.00" required />
-                  </div>
-                  <div class="form-group">
-                    <label for="productStorePrice">Store Price (&#8377;) <span class="req">*</span></label>
-                    <input type="number" id="productStorePrice" min="0" step="0.01" placeholder="0.00" required />
-                  </div>
-                  <div class="form-group">
-                    <label for="productOfferPrice">Offer Price (&#8377;) <span class="req">*</span></label>
-                    <input type="number" id="productOfferPrice" min="0" step="0.01" placeholder="0.00" required />
-                  </div>
-                  <div class="form-group">
-                    <label for="calculatedSavings">Savings (&#8377;)</label>
-                    <input type="text" id="calculatedSavings" readonly value="&#8377;0" class="readonly-savings" />
+                    <input type="text" id="productModel" placeholder="e.g., UA43DU7000" />
                   </div>
                   <div class="form-group full-width">
-                    <label for="productWarranty">Warranty <span class="opt">(optional)</span></label>
-                    <input type="text" id="productWarranty" placeholder="e.g., 1 Year Warranty" value="1 Year Warranty" />
+                    <label for="productName">Product Name <span class="req">*</span></label>
+                    <input type="text" id="productName" placeholder="e.g., 43&quot; Crystal 4K Smart TV" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="productCode">SKU / Barcode Code <span class="opt">(optional)</span></label>
+                    <input type="text" id="productCode" placeholder="e.g., SAM-43DU7000" />
+                  </div>
+                  <div class="form-group">
+                    <label for="calculatedSavings">Savings &amp; Discount</label>
+                    <input type="text" id="calculatedSavings" readonly value="&#8377;0" class="readonly-savings" />
+                  </div>
+                  <div class="form-group">
+                    <label for="productMrp">M.R.P (&#8377;)</label>
+                    <input type="number" id="productMrp" min="0" step="0.01" placeholder="0" />
+                  </div>
+                  <div class="form-group">
+                    <label for="productStorePrice">Our / Store Price (&#8377;)</label>
+                    <input type="number" id="productStorePrice" min="0" step="0.01" placeholder="0" />
+                  </div>
+                  <div class="form-group">
+                    <label for="productOfferPrice">Special / Selling Price (&#8377;) <span class="req">*</span></label>
+                    <input type="number" id="productOfferPrice" min="0" step="0.01" placeholder="0" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="productFreeOffer">Free Offer Text <span class="opt">(optional)</span></label>
+                    <input type="text" id="productFreeOffer" placeholder="e.g., Free Wall Mount" />
+                  </div>
+                  <div class="form-group full-width">
+                    <label for="productWarranty">Key Features &amp; Warranty <span class="opt">(one point per line)</span></label>
+                    <textarea id="productWarranty" rows="3" placeholder="e.g., 2 Years Comprehensive Warranty&#10;Dolby Audio &amp; Crystal Processor"></textarea>
                   </div>
                 </div>
-
                 <div id="formError" class="form-error hidden"></div>
-
-                <div class="form-actions">
-                  <button type="submit" class="btn btn-primary admin-only" id="saveProductBtn">Save Product</button>
-                  <button type="button" class="btn btn-secondary" id="resetFormBtn">Clear Form</button>
-                </div>
               </form>
 
               <hr class="divider" />
 
-              <!-- Visual Tag Editor Controls -->
-              <div class="editor-controls admin-only">
-                <h4>Live Tag Editor</h4>
+              <!-- Theme, Layout & Display Options -->
+              <div class="editor-controls">
+                <h4>Theme, Layout &amp; Display Options</h4>
                 <div class="form-grid">
                   <div class="form-group">
-                    <label for="templateSelect">Tag Template</label>
+                    <label for="templateSelect">Showroom Theme</label>
                     <select id="templateSelect" class="select-input">
-                      <option value="classic">Classic Red &amp; White</option>
-                      <option value="black-red">Premium Black &amp; Red</option>
-                      <option value="minimal">Minimal Retail</option>
-                      <option value="bold-offer">Bold Offer</option>
+                      <option value="shop-slip" selected>Royal Navy &amp; Gold</option>
+                      <option value="shop-slip-emerald">Emerald</option>
+                      <option value="shop-slip-wine">Wine</option>
+                      <option value="shop-slip-mono">Minimal Monochrome</option>
                     </select>
                   </div>
                   <div class="form-group">
-                    <label for="editorAlign">Text Alignment</label>
+                    <label for="editorAlign">Title Alignment</label>
                     <select id="editorAlign" class="select-input">
                       <option value="center">Center</option>
                       <option value="left">Left</option>
                     </select>
                   </div>
                   <div class="form-group">
-                    <label for="editorFontSize">Product Title Size (pt)</label>
+                    <label for="editorFontSize">Product Name Size (<span id="editorFontSizeVal">10.5</span>pt)</label>
                     <input type="range" id="editorFontSize" min="8.5" max="13" step="0.5" value="10.5" />
                   </div>
-                  <div class="form-group" style="justify-content:flex-end">
-                    <button type="button" class="btn btn-outline btn-sm" id="resetBrandTemplateBtn">Reset Official Template</button>
+                  <div class="form-group">
+                    <label for="editorBadgeText">Ribbon Badge <span class="opt">(blank = auto %)</span></label>
+                    <input type="text" id="editorBadgeText" maxlength="24" placeholder="e.g., FESTIVAL OFFER" />
                   </div>
+                </div>
+
+                <div class="display-toggles-grid">
+                  <label class="check-label"><input type="checkbox" id="editorShowLogo" checked /> Show Store Logo</label>
+                  <label class="check-label"><input type="checkbox" id="editorShowSku" /> Show SKU / Barcode</label>
+                  <label class="check-label"><input type="checkbox" id="editorShowMrp" checked /> Show M.R.P</label>
+                  <label class="check-label"><input type="checkbox" id="editorShowOurPrice" checked /> Show Our Price</label>
+                  <label class="check-label"><input type="checkbox" id="editorShowFreeOffer" checked /> Show Free Offer</label>
+                  <label class="check-label"><input type="checkbox" id="editorShowFeatures" checked /> Show Features / Warranty</label>
+                </div>
+
+                <div class="form-actions">
+                  <button type="button" class="btn btn-outline btn-sm" id="resetBrandTemplateBtn">Reset Studio Defaults</button>
+                  <button type="button" class="btn btn-secondary btn-sm admin-only" id="saveCustomTemplateBtn">Save as Template</button>
                 </div>
               </div>
             </div>
 
-            <!-- Live 2.40" x 3.34" Preview -->
+            <!-- Right Panel: Live 2.40" x 3.34" Preview & Export -->
             <div class="card preview-card">
               <div class="card-header">
-                <h3>Live Price Tag Preview</h3>
-                <span class="badge-dim">2.40" &times; 3.34" &bull; 300 DPI</span>
-              </div>
-
-              <div class="preview-stage">
-                <div id="livePriceTag" class="price-tag tpl-classic">
-                  <div class="tag-top-swoosh"></div>
-                  <div class="tag-header">
-                    <img src="/logo.png" alt="Universal Electronics and Furniture" class="tag-full-logo" />
-                  </div>
-                  <div class="tag-divider"></div>
-                  <div class="tag-product-section">
-                    <div class="tag-product-name" id="previewName">Product Name</div>
-                    <div class="tag-product-meta" id="previewMeta"></div>
-                  </div>
-                  <div class="tag-pricing-grid">
-                    <div class="tag-pricing-left">
-                      <div class="tag-mrp-block">
-                        <div class="price-label">MRP</div>
-                        <div class="mrp-val strike-red" id="previewMrp">&#8377;0</div>
-                      </div>
-                      <div class="tag-store-box">
-                        <div class="price-label">Store Price</div>
-                        <div class="store-val" id="previewStore">&#8377;0</div>
-                      </div>
-                    </div>
-                    <div class="tag-pricing-right">
-                      <div class="starburst-badge">
-                        <div class="offer-label">Offer Price</div>
-                        <div class="offer-val" id="previewOffer">&#8377;0</div>
-                        <div class="save-divider"></div>
-                        <div class="save-word">SAVE</div>
-                        <div class="save-amount" id="previewSavings">&#8377;0</div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="tag-bottom-section" id="previewWarrantyBox">
-                    <svg class="warranty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                      <path d="m9 12 2 2 4-4"/>
-                    </svg>
-                    <span id="previewWarranty">1 Year Warranty</span>
-                  </div>
-                  <div class="tag-bottom-swoosh"></div>
+                <div>
+                  <h3>Live Tag Preview</h3>
+                  <span class="badge-dim">2.40" &times; 3.34" &bull; 300 DPI</span>
+                </div>
+                <div class="zoom-controls" aria-label="Preview zoom">
+                  <button type="button" class="zoom-btn" data-zoom="1">100%</button>
+                  <button type="button" class="zoom-btn active" data-zoom="1.25">125%</button>
+                  <button type="button" class="zoom-btn" data-zoom="1.4">140%</button>
                 </div>
               </div>
 
-              <p class="print-note">Note: Printer hardware margins may affect edge-to-edge output.</p>
+              <div class="preview-stage" id="previewStage" data-zoom="1.25"></div>
+
+              <p class="print-note">Preview renders identically to 300 DPI exported PDF &amp; browser print.</p>
 
               <div class="preview-actions">
-                <button type="button" class="btn btn-primary" id="downloadPdfBtn">Download PDF (2.40" &times; 3.34")</button>
-                <button type="button" class="btn btn-dark" id="printSingleBtn">Print Price Tag</button>
+                <button type="button" class="btn btn-primary" id="downloadPdfBtn">Download PDF</button>
+                <button type="button" class="btn btn-dark" id="printSingleBtn">Print Tag</button>
+              </div>
+              <div class="preview-actions" style="margin-top:0.55rem;">
+                <button type="button" class="btn btn-outline" id="addCurrentToSheetBtn">+ Add to Bulk Queue (<span id="sheetQueueBadge">0</span>)</button>
+                <button type="button" class="btn btn-secondary" data-goto="bulk">Open Bulk Print &rarr;</button>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- 4. TEMPLATE MANAGEMENT -->
+        <!-- 5. TEMPLATE MANAGEMENT -->
         <section id="page-templates" class="page-panel">
           <div class="card">
             <div class="card-header">
-              <h3>Approved Price Tag Templates</h3>
-              <span class="muted">All templates preserve exact 2.40" &times; 3.34" dimensions</span>
+              <div>
+                <h3>Template Gallery</h3>
+                <span class="muted">Visual 2.40" &times; 3.34" tag templates across all 4 showroom themes</span>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm admin-only" id="newTemplateModalBtn">+ Create Template</button>
             </div>
             <div id="templatesGrid" class="templates-grid"></div>
           </div>
         </section>
 
-        <!-- 5. BULK PRINTING STUDIO -->
+        <!-- 6. BULK PRINTING STUDIO -->
         <section id="page-bulk" class="page-panel">
           <div class="card">
             <div class="card-header">
-              <h3>Bulk Printing Studio</h3>
+              <div>
+                <h3>Bulk Printing Studio</h3>
+                <p class="muted">Search catalog products or fill manual quick-entry slots, set print quantities, preview sheets, and export PDF</p>
+              </div>
               <div class="bulk-actions">
-                <button class="btn btn-secondary btn-sm" id="clearBulkQueueBtn">Clear Queue</button>
-                <button class="btn btn-primary btn-sm" id="bulkPdfBtn" disabled>Download Combined A4 PDF</button>
+                <button class="btn btn-secondary btn-sm" id="clearBulkQueueBtn">Clear All</button>
+                <button class="btn btn-primary btn-sm" id="bulkPdfBtn" disabled>Generate A4 PDF</button>
                 <button class="btn btn-dark btn-sm" id="bulkPrintBtn" disabled>Print A4 Sheet</button>
               </div>
             </div>
 
-            <div class="form-grid" style="margin-bottom:1rem;">
+            <div class="bulk-summary-strip">
+              <div class="bulk-stats-pills">
+                <span class="badge-pill badge-info">Selected Products: <strong id="bulkSelectedProductsCount">0</strong></span>
+                <span class="badge-pill badge-violet">Total Print Tags: <strong id="bulkTotalTagsCount">0</strong></span>
+                <span class="text-muted-xs">Printing logs batch history only &mdash; inventory is never modified.</span>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="toggleBulkPreviewBtn">Toggle Sheet Preview</button>
+            </div>
+
+            <div class="form-grid" style="grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));margin-bottom:1rem;">
               <div class="form-group">
-                <label for="bulkOrientation">A4 Orientation</label>
+                <label for="bulkOrientation">Sheet Layout</label>
                 <select id="bulkOrientation" class="select-input">
-                  <option value="portrait">A4 Portrait (3 &times; 3 = 9 tags/page)</option>
-                  <option value="landscape">A4 Landscape (4 &times; 2 = 8 tags/page)</option>
+                  <option value="portrait-4-lg">4 Large Tags / A4 Sheet (2 &times; 2 Big)</option>
+                  <option value="portrait-4">4 Standard Tags / A4 Sheet (2 &times; 2)</option>
+                  <option value="landscape-4">4 Tags / A4 Sheet (4 &times; 1 Landscape)</option>
+                  <option value="portrait">9 Tags / A4 Sheet (3 &times; 3 Portrait)</option>
+                  <option value="landscape">8 Tags / A4 Sheet (4 &times; 2 Landscape)</option>
                 </select>
               </div>
               <div class="form-group">
-                <label for="bulkCutLines">Cut Lines</label>
+                <label for="bulkThemeSelect">Batch Theme</label>
+                <select id="bulkThemeSelect" class="select-input">
+                  <option value="">Use Studio Active Theme</option>
+                  <option value="shop-slip">Royal Navy &amp; Gold</option>
+                  <option value="shop-slip-emerald">Emerald</option>
+                  <option value="shop-slip-wine">Wine</option>
+                  <option value="shop-slip-mono">Minimal Monochrome</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="bulkCutLines">Cut Guides</label>
                 <select id="bulkCutLines" class="select-input">
-                  <option value="none">No Cut Lines</option>
                   <option value="dashed">Dashed Cut Guides</option>
+                  <option value="none">No Cut Lines</option>
                 </select>
               </div>
             </div>
 
-            <div id="bulkQueueList" class="recent-list"></div>
+            <!-- Admin Multi-Product Search & Queue Picker -->
+            <div id="bulkCatalogPickerWrap" class="admin-only" style="margin-bottom:1.25rem;">
+              <div class="card" style="background:var(--bg-main);box-shadow:none;">
+                <div class="card-header" style="margin-bottom:0.65rem;">
+                  <h4 style="font-size:0.9rem;">Add Products from Catalog</h4>
+                  <input type="search" id="bulkCatalogSearch" class="search-input" style="max-width:340px;" placeholder="Filter catalog products by name, SKU, brand..." />
+                </div>
+                <div class="table-responsive" style="max-height:220px;overflow-y:auto;">
+                  <table class="product-table">
+                    <thead>
+                      <tr><th>Product</th><th>SKU</th><th>Price</th><th>Qty to Print</th><th>Action</th></tr>
+                    </thead>
+                    <tbody id="bulkCatalogBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Active Bulk Queue Table -->
+            <div id="bulkQueueSection" class="hidden" style="margin-bottom:1.25rem;">
+              <h4 style="margin-bottom:0.55rem;font-size:0.92rem;">Queued Catalog Tags (<span id="bulkQueueCount">0</span>)</h4>
+              <div class="table-responsive">
+                <table class="product-table">
+                  <thead>
+                    <tr><th>Product</th><th>Brand / Model</th><th>MRP / Selling</th><th>Print Qty</th><th>Remove</th></tr>
+                  </thead>
+                  <tbody id="bulkQueueList"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 4 Different Tags Quick Entry Slots (Staff & Admin) -->
+            <div>
+              <h4 style="margin-bottom:0.6rem;font-size:0.92rem;">Quick-Entry Custom Tag Slots (Up to 4 Different Items + Quantities)</h4>
+              <div id="fourTagSlotsGrid" class="four-slots-grid"></div>
+            </div>
+
+            <!-- Live Sheet Preview -->
+            <div id="bulkSheetPreviewWrap" class="bulk-preview-box hidden">
+              <div class="card-header" style="margin-bottom:0.4rem;">
+                <h4 style="font-size:0.9rem;">Live Sheet Output Preview (First Page)</h4>
+                <span id="bulkPreviewMeta" class="muted"></span>
+              </div>
+              <div id="bulkSheetPreviewGrid" class="bulk-preview-grid"></div>
+            </div>
           </div>
         </section>
 
-        <!-- 6. PRINT HISTORY -->
+        <!-- 7. PRINT HISTORY -->
         <section id="page-history" class="page-panel">
           <div class="card">
             <div class="card-header">
-              <h3>Print &amp; PDF Batch History</h3>
+              <div>
+                <h3>Print History</h3>
+                <span class="muted">Track printed batches, inspect included products, reprint, or export PDF</span>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="historyRefreshBtn">Refresh</button>
             </div>
+
+            <div class="table-toolbar">
+              <input type="search" id="historySearchInput" class="search-input" placeholder="Search by batch ID (#PB-0001), batch name, template, or user..." />
+              <select id="historyActionFilter" class="select-input">
+                <option value="">All Output Types</option>
+                <option value="Print">Direct Print</option>
+                <option value="PDF">PDF Export</option>
+              </select>
+              <select id="historyLayoutFilter" class="select-input">
+                <option value="">All Layouts</option>
+                <option value="single">Single 2.40&times;3.34</option>
+                <option value="portrait-4-lg">A4 4-Up Large</option>
+                <option value="portrait-4">A4 4-Up Standard</option>
+                <option value="landscape-4">A4 4-Up Landscape</option>
+                <option value="portrait">A4 9-Up Portrait</option>
+                <option value="landscape">A4 8-Up Landscape</option>
+              </select>
+            </div>
+
             <div class="table-responsive">
               <table class="product-table">
                 <thead>
                   <tr>
+                    <th>Batch ID</th>
                     <th>Date &amp; Time</th>
-                    <th>Batch Name</th>
-                    <th>Action</th>
-                    <th>Tags</th>
-                    <th>Layout</th>
+                    <th>Batch / Description</th>
+                    <th>Products</th>
+                    <th>Total Tags</th>
+                    <th>Template</th>
                     <th>User</th>
-                    <th>Reprint</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody id="historyTableBody"></tbody>
               </table>
             </div>
+
+            <div class="pagination-bar">
+              <span id="historyPaginationInfo" class="muted">Showing 0 batches</span>
+              <div class="pagination-btns">
+                <button class="btn btn-secondary btn-sm" id="historyPrevBtn" disabled>Prev</button>
+                <button class="btn btn-secondary btn-sm" id="historyNextBtn" disabled>Next</button>
+              </div>
+            </div>
           </div>
         </section>
 
-        <!-- 7. IMPORT / EXPORT -->
+        <!-- 8. IMPORT / EXPORT -->
         <section id="page-import-export" class="page-panel">
           <div class="dashboard-grid">
             <div class="card">
@@ -450,9 +866,9 @@
                 <h3>Import Products (CSV)</h3>
               </div>
               <p class="muted" style="margin-bottom:0.75rem;">
-                Upload a CSV file with columns: <code>name,brand,model,mrp,store_price,offer_price,warranty</code>
+                Upload a CSV file with columns: <code>product_code,name,brand,model,category,mrp,store_price,offer_price,stock_qty,free_offer,warranty</code>
               </p>
-              <input type="file" id="csvImportInput" accept=".csv" class="form-control" />
+              <input type="file" id="csvImportInput" accept=".csv" class="form-control" style="width:100%;" />
               <div id="csvPreviewBox" class="hidden" style="margin-top:1rem;">
                 <p id="csvPreviewSummary" class="muted"></p>
                 <button id="confirmCsvImportBtn" class="btn btn-primary btn-sm" style="margin-top:0.5rem;">Confirm Import</button>
@@ -466,18 +882,18 @@
               <div class="quick-actions-list">
                 <button id="exportCsvBtn" class="action-tile">
                   <span class="action-title">Export as CSV (Excel Compatible)</span>
-                  <span class="action-desc">Download all products in .csv format</span>
+                  <span class="action-desc">Download all products &amp; stock levels in .csv format</span>
                 </button>
                 <button id="exportJsonBtn" class="action-tile">
-                  <span class="action-title">Export Full JSON Backup</span>
-                  <span class="action-desc">Download complete product records</span>
+                  <span class="action-title">Export Product JSON</span>
+                  <span class="action-desc">Download structured product records in .json format</span>
                 </button>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- 8. USER MANAGEMENT (ADMIN) -->
+        <!-- 9. USER MANAGEMENT (ADMIN) -->
         <section id="page-users" class="page-panel">
           <div class="dashboard-grid">
             <div class="card">
@@ -512,7 +928,7 @@
               <div class="card-header"><h3>Registered Users</h3></div>
               <div class="table-responsive">
                 <table class="product-table">
-                  <thead><tr><th>Username</th><th>Name</th><th>Role</th></tr></thead>
+                  <thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
                   <tbody id="usersTableBody"></tbody>
                 </table>
               </div>
@@ -520,39 +936,84 @@
           </div>
         </section>
 
-        <!-- 9. APPLICATION SETTINGS (ADMIN) -->
+        <!-- 10. APPLICATION SETTINGS, BACKUP & AUDIT LOGS (ADMIN) -->
         <section id="page-settings" class="page-panel">
-          <div class="card" style="max-width:640px;">
-            <div class="card-header"><h3>Application Settings</h3></div>
-            <form id="settingsForm" class="form-grid">
-              <div class="form-group full-width">
-                <label for="settingShopName">Shop Name</label>
-                <input type="text" id="settingShopName" />
+          <div class="dashboard-grid">
+            <div class="card">
+              <div class="card-header"><h3>Application Settings</h3></div>
+              <form id="settingsForm" class="form-grid">
+                <div class="form-group full-width">
+                  <label for="settingShopName">Shop Name</label>
+                  <input type="text" id="settingShopName" />
+                </div>
+                <div class="form-group">
+                  <label for="settingDefaultWarranty">Default Warranty</label>
+                  <input type="text" id="settingDefaultWarranty" placeholder="Optional default warranty" />
+                </div>
+                <div class="form-group">
+                  <label for="settingStoreGteOffer">Store Price &ge; Offer Price</label>
+                  <select id="settingStoreGteOffer" class="select-input">
+                    <option value="true">Enforce (Store &ge; Offer)</option>
+                    <option value="false">Allow Any Valid Price</option>
+                  </select>
+                </div>
+                <div class="form-group full-width">
+                  <button type="submit" class="btn btn-primary">Save Settings</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Security, Backup &amp; Recovery</h3>
+                <span class="muted" id="securityPersistenceInfo">Checking persistence...</span>
               </div>
-              <div class="form-group">
-                <label for="settingDefaultWarranty">Default Warranty</label>
-                <input type="text" id="settingDefaultWarranty" />
+              <div class="quick-actions-list">
+                <button type="button" id="downloadBackupBtn" class="action-tile">
+                  <span class="action-title">Download Full Database Backup (.json)</span>
+                  <span class="action-desc">Includes products, inventory, movements, templates, batches, and invoices</span>
+                </button>
+                <div style="padding:0.75rem;border:1px solid var(--border);border-radius:10px;">
+                  <label for="restoreBackupInput" style="font-size:0.84rem;font-weight:700;display:block;margin-bottom:0.4rem;">Restore / Merge from Backup (.json)</label>
+                  <input type="file" id="restoreBackupInput" accept=".json" class="form-control" style="width:100%;" />
+                </div>
               </div>
-              <div class="form-group">
-                <label for="settingStoreGteOffer">Store Price &ge; Offer Price</label>
-                <select id="settingStoreGteOffer" class="select-input">
-                  <option value="true">Enforce (Store &ge; Offer)</option>
-                  <option value="false">Allow Any Valid Price</option>
-                </select>
-              </div>
-              <div class="form-group full-width">
-                <button type="submit" class="btn btn-primary">Save Settings</button>
-              </div>
-            </form>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:1.25rem;">
+            <div class="card-header">
+              <h3>Recent Security &amp; Admin Audit Logs</h3>
+              <button type="button" id="refreshAuditBtn" class="btn btn-outline btn-sm">Refresh</button>
+            </div>
+            <div class="table-responsive">
+              <table class="product-table">
+                <thead>
+                  <tr><th>Time</th><th>Actor</th><th>Role</th><th>Action</th><th>Target</th><th>Details</th></tr>
+                </thead>
+                <tbody id="auditLogsTableBody"></tbody>
+              </table>
+            </div>
           </div>
         </section>
       </main>
     </div>
   </div>
 
+  <!-- Reusable Details / Form Modal -->
+  <div id="detailModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="detailModalTitle">Details</h3>
+        <button type="button" id="closeDetailModalBtn" class="btn btn-ghost btn-sm" aria-label="Close modal">&times;</button>
+      </div>
+      <div id="detailModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
   <!-- Dedicated Print Container -->
   <div id="printArea" class="print-only"></div>
 
-  <script src="/app.js"></script>
+  <script src="/app.js?v=2"></script>
 </body>
 </html>

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universal Electronics &amp; Furniture – Invoice</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Mandali&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/invoice.css?v=2" />
+</head>
+
+<body>
+  <!-- Toolbar (Hidden on Print) -->
+  <div class="toolbar no-print">
+    <div class="toolbar-left">
+      <a href="/" class="btn btn-secondary">&larr; Back</a>
+      <span class="toolbar-title">Universal Electronics &amp; Furniture &ndash; Invoice</span>
+      <span id="invUserBadge" class="inv-user-badge"></span>
+    </div>
+    <div class="toolbar-actions">
+      <button type="button" id="togglePreviewBtn" class="btn btn-outline">Full Preview</button>
+      <button type="button" id="addRowBtn" class="btn btn-outline">+ Add Row</button>
+      <button type="button" id="saveInvoiceBtn" class="btn btn-outline">Save Invoice</button>
+      <button type="button" id="historyBtn" class="btn btn-outline">Invoice History</button>
+      <button type="button" id="resetBillBtn" class="btn btn-secondary">New Invoice</button>
+      <button type="button" id="printInvoiceBtn" class="btn btn-primary">Print / PDF</button>
+    </div>
+  </div>
+
+  <div id="invToast" class="inv-toast hidden no-print" role="status" aria-live="polite"></div>
+
+  <!-- Auth Required Gate (Hidden when authenticated) -->
+  <div id="invAuthGate" class="inv-auth-gate hidden no-print">
+    <div class="inv-auth-card">
+      <h3>Login Required</h3>
+      <p>Please sign in as Admin or Staff on the main portal before creating or saving GST invoices.</p>
+      <a href="/" class="btn btn-primary">Go to Login &rarr;</a>
+    </div>
+  </div>
+
+  <!-- Saved Invoices History Panel (Hidden on Print) -->
+  <div id="historyModal" class="history-panel hidden no-print">
+    <div class="history-header">
+      <strong>Saved Invoices</strong>
+      <button type="button" id="closeHistoryBtn" class="btn btn-secondary btn-sm">Close</button>
+    </div>
+    <div id="historyList" class="history-list"></div>
+  </div>
+
+  <!-- Split Workspace: Left Entry Form + Right Live A4 Preview -->
+  <div class="workspace-split">
+    <!-- Left Side: Bill Entry Panel (Hidden on Print) -->
+    <aside class="bill-editor-panel no-print">
+      <div class="editor-header">
+        <div>
+          <strong>Create / Edit Bill</strong>
+          <div class="editor-sub">Changes update the A4 bill live</div>
+        </div>
+        <span class="editor-badge">Live Sync</span>
+      </div>
+
+      <div class="editor-body">
+        <div class="editor-section">
+          <div class="editor-sec-title">1. Invoice &amp; Customer Details</div>
+          <div class="wiz-grid">
+            <div class="wiz-field">
+              <label for="wizInvNo">Invoice No.</label>
+              <input type="text" id="wizInvNo" placeholder="Auto" />
+            </div>
+            <div class="wiz-field">
+              <label for="wizInvDate">Invoice Date</label>
+              <input type="date" id="wizInvDate" />
+            </div>
+            <div class="wiz-field full">
+              <label for="wizCustName">Customer Name</label>
+              <input type="text" id="wizCustName" placeholder="Enter customer name" />
+            </div>
+            <div class="wiz-field">
+              <label for="wizCustAddress">Address</label>
+              <input type="text" id="wizCustAddress" placeholder="Enter address or select village" />
+            </div>
+            <div class="wiz-field">
+              <label for="wizVillageSelect">Village / Town (Pincode)</label>
+              <select id="wizVillageSelect"></select>
+            </div>
+            <div class="wiz-field full">
+              <label for="wizCustPhone">Phone Number</label>
+              <input type="text" id="wizCustPhone" placeholder="10-digit mobile" />
+            </div>
+          </div>
+        </div>
+
+        <div class="editor-section">
+          <div class="wiz-items-header">
+            <div class="editor-sec-title" style="margin:0;">2. Product Items</div>
+            <button type="button" id="wizAddItemBtn" class="btn btn-primary btn-sm">+ Add Item</button>
+          </div>
+          <div id="wizItemsList" class="wiz-items-list"></div>
+        </div>
+
+        <div class="editor-section">
+          <div class="editor-sec-title">3. GST Tax (%)</div>
+          <div class="wiz-grid-3">
+            <div class="wiz-field">
+              <label for="wizSgst">SGST (%)</label>
+              <input type="number" id="wizSgst" value="9" min="0" step="0.5" />
+            </div>
+            <div class="wiz-field">
+              <label for="wizCgst">CGST (%)</label>
+              <input type="number" id="wizCgst" value="9" min="0" step="0.5" />
+            </div>
+            <div class="wiz-field">
+              <label for="wizIgst">IGST (%)</label>
+              <input type="number" id="wizIgst" value="0" min="0" step="0.5" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="editor-footer">
+        <div class="editor-total-bar">
+          <span>Grand Total</span>
+          <strong id="editorGrandTotal">&#8377;0.00</strong>
+        </div>
+        <div class="editor-footer-btns">
+          <button type="button" id="sideSaveBtn" class="btn btn-outline">Save Bill</button>
+          <button type="button" id="sidePrintBtn" class="btn btn-primary">Print / Save PDF</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Side: A4 Portrait Invoice Preview -->
+    <div class="sheet-wrapper">
+      <div class="invoice-sheet" id="invoiceSheet">
+        <!-- Top-Right Diagonal Charcoal + Thin Beige Stripe -->
+        <div class="top-band" aria-hidden="true"></div>
+        <div class="top-beige-stripe" aria-hidden="true"></div>
+
+        <!-- Top Header Section -->
+        <header class="inv-header">
+          <div class="inv-header-left">
+            <div class="company-name">UNIVERSAL ELECTRONICS<br />&amp; FURNITURE</div>
+            <input type="text" class="company-phones" id="shopPhone" value="+91 9440716777  |  +91 9440989767" />
+            <input type="text" class="company-line-input" id="shopEmail" value="Universal electronics@gmail.com" />
+            <input type="text" class="company-line-input" id="shopAddress"
+              value="Near Bank of Baroda Bank, Kurichedu Road, Darsi" />
+            <input type="text" class="company-line-input" id="shopAddress2" value="Prakasam - 523247" />
+            <input type="text" class="company-line-input" id="shopProp" value="Proph :- Chellu Narayana" />
+          </div>
+
+          <div class="inv-header-right">
+            <div class="inv-meta-grid">
+              <label for="gstinInput">GSTIN</label>
+              <span class="colon">:</span>
+              <input type="text" id="gstinInput" class="edit-meta" value="37BIOPL6889H1ZC" />
+
+              <label for="invoiceNoInput">Invoice No.</label>
+              <span class="colon">:</span>
+              <input type="text" id="invoiceNoInput" class="edit-meta underline invoice-no" value="" />
+
+              <label for="invoiceDateInput">Invoice Date</label>
+              <span class="colon">:</span>
+              <input type="date" id="invoiceDateInput" class="edit-meta underline" value="" />
+            </div>
+          </div>
+        </header>
+
+        <!-- Customer Information (3 Stacked Rows) -->
+        <section class="customer-box">
+          <div class="cust-table-row">
+            <div class="cust-lbl">Name</div>
+            <div class="cust-val"><input type="text" id="custName" /></div>
+          </div>
+          <div class="cust-table-row">
+            <div class="cust-lbl">Address</div>
+            <div class="cust-val"><input type="text" id="custAddress" list="villageDatalist" /></div>
+          </div>
+          <datalist id="villageDatalist"></datalist>
+          <div class="cust-table-row">
+            <div class="cust-lbl">Phone</div>
+            <div class="cust-val"><input type="text" id="custPhone" /></div>
+          </div>
+        </section>
+
+        <!-- Product Items Table -->
+        <section class="items-section">
+          <table class="items-table">
+            <thead>
+              <tr>
+                <th class="col-sl">Sl.No.</th>
+                <th class="col-desc">Description</th>
+                <th class="col-qty">Qty.</th>
+                <th class="col-rate">Rate</th>
+                <th class="col-amt">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="itemsBody"></tbody>
+          </table>
+        </section>
+
+        <!-- Payment & Tax Summary -->
+        <footer class="inv-footer">
+          <div class="footer-left">
+            <div class="words-block">
+              <span class="words-lbl">Rupees In Words</span>
+              <textarea id="amountInWords" class="words-textarea" rows="2"></textarea>
+            </div>
+
+            <div class="bank-box">
+              <div class="bank-row">
+                <span>Bank Name</span><span>:</span>
+                <input type="text" id="bankName" value="HDFC BANK" />
+              </div>
+              <div class="bank-row">
+                <span>A/c Number</span><span>:</span>
+                <input type="text" id="bankAcc" value="50200065188333" />
+              </div>
+              <div class="bank-row">
+                <span>IFSC Code</span><span>:</span>
+                <input type="text" id="bankIfsc" value="HDFC0008275" />
+              </div>
+            </div>
+          </div>
+
+          <div class="footer-right">
+            <div class="summary-row">
+              <span class="sum-lbl">Taxable Value</span>
+              <span id="taxableValue" class="sum-val"></span>
+            </div>
+            <div class="summary-row">
+              <span class="sum-lbl">SGST <input type="number" id="sgstRate" class="tax-rate" value="9" min="0"
+                  step="0.5" /> %</span>
+              <span id="sgstAmount" class="sum-val"></span>
+            </div>
+            <div class="summary-row">
+              <span class="sum-lbl">CGST <input type="number" id="cgstRate" class="tax-rate" value="9" min="0"
+                  step="0.5" /> %</span>
+              <span id="cgstAmount" class="sum-val"></span>
+            </div>
+            <div class="summary-row">
+              <span class="sum-lbl">IGST <input type="number" id="igstRate" class="tax-rate" value="0" min="0"
+                  step="0.5" /> %</span>
+              <span id="igstAmount" class="sum-val"></span>
+            </div>
+            <div class="summary-row grand-total">
+              <span class="sum-lbl">Grand Total</span>
+              <span id="grandTotal" class="sum-val"></span>
+            </div>
+          </div>
+        </footer>
+
+        <!-- Terms & Conditions + Signatures -->
+        <div class="bottom-section">
+          <div class="terms-box">
+            <div class="terms-title">నియమాలు &amp; షరతులు :</div>
+            <div class="terms-rows">
+              <div class="term-row-single">1. ఒకసారి అమ్మిన వస్తువులు తిరిగి తీసుకోబడవు లేదా మార్చబడవు.</div>
+              <div class="term-row-single">2. వారంటీ మరియు గ్యారంటీ సంబంధిత కంపెనీ ద్వారానే అందించబడతాయి. పిడుగులు, అధిక
+                వోల్టేజ్ లేదా ఇతర బాహ్య కారణాల వల్ల కలిగే నష్టాలకు కంపెనీ వారంటీ నిబంధనల ప్రకారమే వారంటీ వర్తిస్తుంది.
+              </div>
+            </div>
+          </div>
+
+          <div class="signature-row">
+            <div class="sig-box">
+              <div class="sig-for">For Universal Electronics &amp; Furniture</div>
+              <div class="sig-line"></div>
+              <div>Authorised Signature</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Beige Bar -->
+        <div class="bottom-beige-bar" aria-hidden="true"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/invoice.js?v=2"></script>
+</body>
+
+</html>
