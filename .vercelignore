@@ -1,0 +1,7 @@
+universal_electronics.db
+.DS_Store
+node_modules/
+.vercel/
+.env*
+.runtime_secret
+tests/
