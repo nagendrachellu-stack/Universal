@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import vm from 'node:vm';
 import { DatabaseSync } from 'node:sqlite';
 import { createSqliteStore } from '../lib/sqlite-store.mjs';
@@ -89,6 +90,16 @@ test('SQLite migration preserves existing DB records, handles RBAC, Inventory, P
   if (fs.existsSync(dbCopy)) fs.unlinkSync(dbCopy);
   fs.copyFileSync(path.join(ROOT, 'universal_electronics.db'), dbCopy);
 
+  // Set isolated test-only legacy SHA-256 hashes on the temp copy so tests never depend on live credentials
+  const testAdminPass = 'TestAdminPass!99';
+  const testStaffPass = 'TestStaffPass!99';
+  const prepDb = new DatabaseSync(dbCopy);
+  prepDb.prepare("UPDATE user_profiles SET password_hash = ? WHERE username = 'admin'")
+    .run(crypto.createHash('sha256').update(testAdminPass).digest('hex'));
+  prepDb.prepare("UPDATE user_profiles SET password_hash = ? WHERE username = 'staff'")
+    .run(crypto.createHash('sha256').update(testStaffPass).digest('hex'));
+  prepDb.close();
+
   const store = createSqliteStore(dbCopy);
   const reqJson = createTestClient(store);
   const baseUrl = '';
@@ -105,13 +116,13 @@ test('SQLite migration preserves existing DB records, handles RBAC, Inventory, P
     // 3. Admin & Staff login, role spoofing rejection, scrypt upgrade
     const spoofAttempt = await reqJson(baseUrl, '/api/auth/login', {
       method: 'POST',
-      body: { username: 'staff', password: 'staff123', selectedRole: 'ADMIN' }
+      body: { username: 'staff', password: testStaffPass, selectedRole: 'ADMIN' }
     });
     assert.equal(spoofAttempt.status, 403);
 
     const adminLogin = await reqJson(baseUrl, '/api/auth/login', {
       method: 'POST',
-      body: { username: 'admin', password: 'admin123', selectedRole: 'ADMIN' }
+      body: { username: 'admin', password: testAdminPass, selectedRole: 'ADMIN' }
     });
     assert.equal(adminLogin.status, 200);
     assert.ok(adminLogin.data.token);
@@ -121,12 +132,12 @@ test('SQLite migration preserves existing DB records, handles RBAC, Inventory, P
     const inspectDb = new DatabaseSync(dbCopy);
     const adminHash = inspectDb.prepare("SELECT password_hash FROM user_profiles WHERE username = 'admin'").get().password_hash;
     assert.ok(adminHash.startsWith('scrypt$'), 'Legacy SHA-256 upgraded to salted scrypt on login');
-    assert.equal(verifyPassword('admin123', adminHash).valid, true);
+    assert.equal(verifyPassword(testAdminPass, adminHash).valid, true);
     inspectDb.close();
 
     const staffLogin = await reqJson(baseUrl, '/api/auth/login', {
       method: 'POST',
-      body: { username: 'staff', password: 'staff123', selectedRole: 'STAFF' }
+      body: { username: 'staff', password: testStaffPass, selectedRole: 'STAFF' }
     });
     assert.equal(staffLogin.status, 200);
     const staffToken = staffLogin.data.token;
