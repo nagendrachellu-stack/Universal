@@ -44,6 +44,65 @@ const PAGE_SECTIONS = {
   settings: 'Administration'
 };
 
+const FREE_OFFER_PRESETS = [
+  '2 Pillows',
+  '1 Pillow',
+  'Mattress Protector',
+  'Free Wall Mount',
+  'Free Installation & Demo',
+  'Free Delivery',
+  'Free Stabilizer',
+  'HDMI Cable',
+  'Spike Guard / Stand'
+];
+
+function buildFreeOfferOptionsHtml(selectedVal = '') {
+  const clean = String(selectedVal || '').trim();
+  const isCustom = Boolean(clean && !FREE_OFFER_PRESETS.includes(clean));
+  return `
+    <option value="">-- No Free Offer (Do not show) --</option>
+    ${FREE_OFFER_PRESETS.map(opt => `<option value="${escapeHtml(opt)}"${clean === opt ? ' selected' : ''}>${escapeHtml(opt)}</option>`).join('')}
+    <option value="__custom__"${isCustom ? ' selected' : ''}>Other / Custom Offer...</option>
+  `;
+}
+
+function syncFreeOfferControl(selectEl, inputEl, rawVal = '') {
+  if (!selectEl || !inputEl) return;
+  const val = String(rawVal || '').trim();
+  const isPreset = val && FREE_OFFER_PRESETS.includes(val);
+  if (!val) {
+    selectEl.value = '';
+    inputEl.value = '';
+    inputEl.style.display = 'none';
+  } else if (isPreset) {
+    selectEl.value = val;
+    inputEl.value = val;
+    inputEl.style.display = 'none';
+  } else {
+    selectEl.value = '__custom__';
+    inputEl.value = val;
+    inputEl.style.display = '';
+  }
+}
+
+function wireFreeOfferControl(selectEl, inputEl, onChange) {
+  if (!selectEl || !inputEl) return;
+  selectEl.addEventListener('change', () => {
+    if (selectEl.value === '__custom__') {
+      if (FREE_OFFER_PRESETS.includes(inputEl.value)) inputEl.value = '';
+      inputEl.style.display = '';
+      inputEl.focus();
+    } else {
+      inputEl.value = selectEl.value;
+      inputEl.style.display = 'none';
+    }
+    if (onChange) onChange();
+  });
+  inputEl.addEventListener('input', () => {
+    if (onChange) onChange();
+  });
+}
+
 // API Helper
 async function api(url, options = {}) {
   const headers = { ...(options.headers || {}) };
@@ -648,8 +707,9 @@ window.openProductModal = async function (id = null) {
         <input type="text" id="mpModel" value="${escapeHtml(p?.model || '')}" placeholder="e.g., UA43DU7000" />
       </div>
       <div class="form-group">
-        <label for="mpFreeOffer">Free Offer <span class="opt">(optional)</span></label>
-        <input type="text" id="mpFreeOffer" value="${escapeHtml(p?.free_offer || '')}" placeholder="e.g., Free Wall Mount" />
+        <label for="mpFreeOfferSelect">Free Offer <span class="opt">(select if applicable)</span></label>
+        <select id="mpFreeOfferSelect" class="select-input">${buildFreeOfferOptionsHtml(p?.free_offer || '')}</select>
+        <input type="text" id="mpFreeOffer" value="${escapeHtml(p?.free_offer || '')}" placeholder="Type custom free offer..." style="margin-top:0.4rem;display:none;" />
       </div>
       <div class="form-group">
         <label for="mpMrp">M.R.P (&#8377;)</label>
@@ -686,6 +746,9 @@ window.openProductModal = async function (id = null) {
       </div>
     </form>
   `);
+
+  syncFreeOfferControl(document.getElementById('mpFreeOfferSelect'), document.getElementById('mpFreeOffer'), p?.free_offer || '');
+  wireFreeOfferControl(document.getElementById('mpFreeOfferSelect'), document.getElementById('mpFreeOffer'));
 
   document.getElementById('productCrudModalForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1022,7 +1085,7 @@ function loadStudioWithProduct(p) {
   document.getElementById('productOnlinePrice').value = p.online_price > 0 ? p.online_price : '';
   document.getElementById('productStorePrice').value = p.store_price > 0 ? p.store_price : '';
   document.getElementById('productOfferPrice').value = p.offer_price > 0 ? p.offer_price : '';
-  document.getElementById('productFreeOffer').value = p.free_offer || '';
+  syncFreeOfferControl(document.getElementById('productFreeOfferSelect'), document.getElementById('productFreeOffer'), p.free_offer || '');
   document.getElementById('productWarranty').value = p.warranty || '';
   const picker = document.getElementById('studioProductSelect');
   if (picker && p.id) picker.value = String(p.id);
@@ -1072,18 +1135,24 @@ function updateLivePreview() {
   }
 }
 
-['productCode', 'productName', 'productBrand', 'productModel', 'productMrp', 'productOnlinePrice', 'productStorePrice', 'productOfferPrice', 'productFreeOffer', 'productWarranty']
+['productCode', 'productName', 'productBrand', 'productModel', 'productMrp', 'productOnlinePrice', 'productStorePrice', 'productOfferPrice', 'productWarranty']
   .forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('input', updateLivePreview);
   });
+
+const studioFreeSel = document.getElementById('productFreeOfferSelect');
+if (studioFreeSel) {
+  studioFreeSel.innerHTML = buildFreeOfferOptionsHtml('');
+  wireFreeOfferControl(studioFreeSel, document.getElementById('productFreeOffer'), updateLivePreview);
+}
 
 function clearForm() {
   document.getElementById('editingProductId').value = '';
   document.getElementById('productForm').reset();
   if (document.getElementById('studioProductSelect')) document.getElementById('studioProductSelect').value = '';
   if (document.getElementById('productCode')) document.getElementById('productCode').value = '';
-  document.getElementById('productFreeOffer').value = '';
+  syncFreeOfferControl(document.getElementById('productFreeOfferSelect'), document.getElementById('productFreeOffer'), '');
   document.getElementById('productWarranty').value = '';
   document.getElementById('formError').classList.add('hidden');
   updateLivePreview();
@@ -1288,7 +1357,10 @@ function renderBulkQueue() {
         </div>
         <div class="slot-grid-2">
           <input type="text" class="slot-model" placeholder="Model Code (optional)" value="${escapeHtml(p.model || '')}" />
-          <input type="text" class="slot-free" placeholder="Free Offer (e.g. 2 Pillows)" value="${escapeHtml(p.free_offer || '')}" />
+          <div>
+            <select class="slot-free-select">${buildFreeOfferOptionsHtml(p.free_offer || '')}</select>
+            <input type="text" class="slot-free" placeholder="Type custom offer..." value="${escapeHtml(p.free_offer || '')}" style="margin-top:0.3rem;display:none;" />
+          </div>
         </div>
         <div class="slot-grid-2">
           <input type="number" class="slot-mrp" min="0" step="0.01" placeholder="M.R.P (₹)" value="${p.mrp !== '' && p.mrp !== undefined ? p.mrp : ''}" />
@@ -1329,6 +1401,10 @@ function renderBulkQueue() {
       document.getElementById(`slotSavings-${idx}`).textContent = `Save: ${formatINR(savings)}`;
       updateSheetBadge();
     };
+    const slotFreeSel = card.querySelector('.slot-free-select');
+    const slotFreeInp = card.querySelector('.slot-free');
+    syncFreeOfferControl(slotFreeSel, slotFreeInp, state.bulkQueue[idx]?.free_offer || '');
+    wireFreeOfferControl(slotFreeSel, slotFreeInp, syncSlot);
     card.querySelectorAll('input').forEach(inp => inp.addEventListener('input', syncSlot));
   });
 
@@ -1532,11 +1608,11 @@ function buildTagHtml(p, idAttr = '', override = {}) {
             </div>
           ` : ''}
 
-          ${d.showFreeOffer ? `
+          ${d.freeOffer ? `
             <div class="slip-kv-row">
               <span class="slip-kv-lbl">Free Offer</span>
               <span class="slip-kv-col">:</span>
-              <span class="slip-kv-val${!d.freeOffer ? ' is-placeholder' : ''}${alignCls}">${d.freeOffer ? escapeHtml(d.freeOffer) : '—'}</span>
+              <span class="slip-kv-val${alignCls}">${escapeHtml(d.freeOffer)}</span>
             </div>
           ` : ''}
 
@@ -1889,21 +1965,13 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     curY += 48;
   }
 
-  // Free Offer
-  if (d.showFreeOffer && curY < footTop - 56) {
+  // Free Offer (shown only when an offer is selected/entered)
+  if (d.freeOffer && curY < footTop - 56) {
     drawKvLabel('Free Offer', curY);
-    const fx = d.align === 'center' ? valX + valW / 2 : valX;
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
-    if (d.freeOffer) {
-      ctx.fillStyle = DARK;
-      ctx.font = '700 27px sans-serif';
-      curY = drawWrappedText(d.freeOffer, valX, curY, valW, 32, 2, d.align) - 10;
-    } else {
-      ctx.fillStyle = MUTED;
-      ctx.font = '600 27px sans-serif';
-      ctx.fillText('—', fx, curY);
-      curY += 20;
-    }
+    ctx.fillStyle = DARK;
+    ctx.font = '700 27px sans-serif';
+    curY = drawWrappedText(d.freeOffer, valX, curY, valW, 32, 2, d.align) - 10;
     drawRowRule(curY);
     curY += 48;
   }

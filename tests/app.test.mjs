@@ -514,12 +514,14 @@ test('Price Tag PDF Dimensions, A4 Layouts, Indian Words & Invoice Design Constr
   };
   vm.runInNewContext(appJs.slice(tplStart, tplEnd), tagCtx);
 
+  assert.ok(indexHtml.includes('id="productFreeOfferSelect"'), 'Studio must include Free Offer dropdown selector');
   const emptyTagHtml = tagCtx.buildTagHtml({ name: 'Test Product', brand: '', mrp: 20000, online_price: 0, store_price: 0, offer_price: 0 });
   assert.ok(emptyTagHtml.includes('/logo.png') && emptyTagHtml.includes('/brand-logos.svg'), 'Price tag must include shop logo and vector brand logos SVG');
   assert.ok(emptyTagHtml.includes('slip-inner-frame') && emptyTagHtml.includes('slip-price-box') && emptyTagHtml.includes('slip-tag-icon'), 'Price tag must include black rectangular frame and dark charcoal footer white price box with icon');
   assert.ok(!emptyTagHtml.includes('₹0'), 'Empty prices must never display ₹0');
   assert.ok(!emptyTagHtml.includes('SAVE'), 'SAVE pill must not render when offer_price is 0');
-  for (const rowLabel of ['Company', 'Model', 'M.R.P', 'Online Price', 'Our Price', 'Free Offer', 'Key Features']) {
+  assert.ok(!emptyTagHtml.includes('Free Offer'), 'Free Offer row must stay hidden unless an offer is selected');
+  for (const rowLabel of ['Company', 'Model', 'M.R.P', 'Online Price', 'Our Price', 'Key Features']) {
     assert.ok(emptyTagHtml.includes(rowLabel), `Shop-fill row ${rowLabel} must stay neatly formatted in preview`);
   }
   assert.ok(emptyTagHtml.includes('has-strike'), 'MRP > 0 must keep strikethrough');
@@ -536,7 +538,18 @@ test('Price Tag PDF Dimensions, A4 Layouts, Indian Words & Invoice Design Constr
     warranty: '3 Years Warranty'
   }, '', { showSku: true });
   assert.ok(fullTagHtml.includes('slip-barcode-bars') && fullTagHtml.includes('SAM-43D4098'));
+  assert.ok(!fullTagHtml.includes('Free Offer'), 'Blank free_offer must not appear on tag');
   assert.ok(fullTagHtml.includes('SAMSUNG') && fullTagHtml.includes('UA43D4098') && fullTagHtml.includes('₹46,500') && fullTagHtml.includes('8% OFF') && fullTagHtml.includes('₹44,000/-'));
+
+  const offerTagHtml = tagCtx.buildTagHtml({
+    brand: 'Duroflex',
+    name: 'Mist Memory Foam',
+    mrp: 24000,
+    store_price: 11000,
+    offer_price: 9850,
+    free_offer: '2 Pillows'
+  });
+  assert.ok(offerTagHtml.includes('Free Offer') && offerTagHtml.includes('2 Pillows'), 'Selected Free Offer must render on price tag');
 
   // Verify CSV quoted-field parsing
   const csvFnStart = appJs.indexOf('function parseCsvRow(line)');

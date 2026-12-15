@@ -770,7 +770,8 @@ body {
 }
 .slot-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
 .slot-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; }
-.tag-slot-card input {
+.tag-slot-card input,
+.tag-slot-card select {
   width: 100%;
   padding: 0.44rem 0.6rem;
   border: 1.5px solid var(--border);
@@ -778,7 +779,8 @@ body {
   font-size: 0.84rem;
   background: var(--bg-card);
 }
-.tag-slot-card input:focus { outline: none; border-color: var(--blue); }
+.tag-slot-card input:focus,
+.tag-slot-card select:focus { outline: none; border-color: var(--blue); }
 .slot-savings { font-size: 0.78rem; font-weight: 700; color: var(--teal); }
 .bulk-preview-box {
   margin-top: 1.25rem;
@@ -928,6 +930,7 @@ body {
   padding: 0.75mm 0;
   border-bottom: 1px solid #E5E7EB;
 }
+.slip-kv-row:last-child,
 .slip-kv-row.no-border {
   border-bottom: none;
 }
