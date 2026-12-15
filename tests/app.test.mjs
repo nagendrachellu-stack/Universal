@@ -316,6 +316,22 @@ test('SQLite migration preserves existing DB records, handles RBAC, Inventory, P
     assert.equal(batchFilterRes.status, 200);
     assert.ok(batchFilterRes.data.items.length >= 1);
 
+    const singlePrintRes = await reqJson(baseUrl, '/api/batches', {
+      method: 'POST',
+      token: staffToken,
+      body: {
+        batch_name: 'Single PVC Tag',
+        action_type: 'Print Single Tag',
+        sheet_layout: '75x116mm',
+        items: [{ ...adjInv.data, qty: 1 }]
+      }
+    });
+    assert.equal(singlePrintRes.status, 201);
+    const singleFilterRes = await reqJson(baseUrl, '/api/batches?paginate=1&layout=single', { token: staffToken });
+    assert.ok(singleFilterRes.data.items.some(b => b.id === singlePrintRes.data.id), 'layout=single must match 75x116mm batches');
+    const a4FilterRes = await reqJson(baseUrl, '/api/batches?paginate=1&layout=portrait-4-lg', { token: staffToken });
+    assert.ok(a4FilterRes.data.items.some(b => b.id === printRes.data.id), 'layout=portrait-4-lg must match A4-portrait-4-lg batches');
+
     // 7. Template management preserves historical batches
     const tplCreate = await reqJson(baseUrl, '/api/templates', {
       method: 'POST',
@@ -442,10 +458,11 @@ test('Price Tag PDF Dimensions, A4 Layouts, Indian Words & Invoice Design Constr
   const invoiceJs = fs.readFileSync(path.join(ROOT, 'public/invoice.js'), 'utf8');
 
   const indexHtml = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
-  // Verify ERP color tokens, single PVC badge-holder B&W tag (75mm x 116mm, 3mm margin, thin black border), and all 5 A4 print layouts
+  // Verify ERP color tokens, single PVC badge-holder FULL-COLOR tag (75mm x 116mm, 3mm margin, Navy frame), and all 5 A4 print layouts
   assert.ok(stylesCss.includes('#172554') && stylesCss.includes('#2563EB') && stylesCss.includes('#0D9488') && stylesCss.includes('#F8FAFC'));
   assert.ok(stylesCss.includes('width: 75mm;') && stylesCss.includes('height: 116mm;') && stylesCss.includes('padding: 3mm;'));
-  assert.ok(stylesCss.includes('border: 1.5px solid #000000;') && stylesCss.includes('background: #222222;'));
+  assert.ok(stylesCss.includes('border: 1.5px solid #172554;') && stylesCss.includes('print-color-adjust: exact !important;'));
+  assert.ok(!stylesCss.includes('grayscale(100%)'), 'Shop logo must render in vivid color for color print');
   assert.ok(indexHtml.includes('sidebar-logo-img') && !indexHtml.includes('>UEF<'), 'Sidebar must show shop logo instead of UEF badge');
   assert.ok(!indexHtml.includes('data-page="templates"') && !indexHtml.includes('id="page-templates"'), 'Templates UI must be removed');
   const brandSvg = fs.readFileSync(path.join(ROOT, 'public/brand-logos.svg'), 'utf8');
@@ -456,7 +473,7 @@ test('Price Tag PDF Dimensions, A4 Layouts, Indian Words & Invoice Design Constr
   for (const brandMark of ['LG', 'SAMSUNG', 'Whirlpool', 'IFB', 'Godrej', 'Haier', 'VOLTAS', 'BLUE STAR', 'ONIDA', 'MITSUBISHI', 'DAIKIN', 'O GENERAL']) {
     assert.ok(brandSvg.includes(brandMark), `Missing vector company logo in brand-logos.svg: ${brandMark}`);
   }
-  assert.ok(brandSvg.includes('fill="#FFFFFF"') && !brandSvg.includes('#1428A0'), 'Brand logos SVG must stay crisp B&W/grayscale for thermal/laser printing');
+  assert.ok(brandSvg.includes('#1428A0') && brandSvg.includes('#E60012') && brandSvg.includes('#A50034'), 'Brand logos SVG must use vibrant full-color brand accents');
   assert.ok(appJs.includes('/brand-logos.svg'), 'Price tag and PDF renderer must load /brand-logos.svg');
   assert.ok(!appJs.includes("'UNIVERSAL'"), 'Default Brand must never fall back to UNIVERSAL');
 
@@ -506,7 +523,7 @@ test('Price Tag PDF Dimensions, A4 Layouts, Indian Words & Invoice Design Constr
 
   // Verify Tag HTML rendering includes shop logo + top brands, suppresses ₹0, hides SAVE when offer_price=0, keeps Brand empty by default, supports showSku
   const tplStart = appJs.indexOf('function getBarcodePatternHtml(');
-  const tplEnd = appJs.indexOf('async function printTags(');
+  const tplEnd = appJs.indexOf('const LOCAL_PRINT_CACHE_KEY');
   const tagCtx = {
     document: { getElementById: () => null },
     formatINR: (v) => '₹' + (Number(v) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }),

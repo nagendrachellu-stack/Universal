@@ -284,6 +284,11 @@ function switchPage(page) {
   document.getElementById('sidebar').classList.remove('mobile-open');
   const sbBackdrop = document.getElementById('sidebarBackdrop');
   if (sbBackdrop) sbBackdrop.classList.remove('open');
+  if (page === 'history' && state.token) {
+    loadBatches(false).catch(err => showToast(err.message || 'Could not load print history.', 'error'));
+  } else if (page === 'dashboard' && state.user?.role === 'ADMIN') {
+    loadDashboard().catch(() => {});
+  }
 }
 
 document.querySelectorAll('.side-btn[data-page]').forEach(b => b.addEventListener('click', () => switchPage(b.dataset.page)));
@@ -419,9 +424,15 @@ async function loadDashboard() {
       </div>`).join('')
     : '<div class="empty-state">No saved GST invoices yet.</div>';
 
+  const serverBatches = s.recentBatches || [];
+  const localBatches = !state.settings?.durable ? readPrintHistoryLocal() : [];
+  if (!state.settings?.durable && !(s.totalGenerated > 0) && localBatches.length) {
+    document.getElementById('statTotalGenerated').textContent = localBatches.length;
+  }
+  const mergedRecentBatches = serverBatches.length ? serverBatches : localBatches.slice(0, 6);
   const batchesEl = document.getElementById('recentBatchesList');
-  batchesEl.innerHTML = (s.recentBatches || []).length
-    ? s.recentBatches.map(b => `
+  batchesEl.innerHTML = mergedRecentBatches.length
+    ? mergedRecentBatches.map(b => `
       <div class="recent-item">
         <div>
           <div class="recent-item-title">${escapeHtml(b.batch_name)}</div>
@@ -1571,7 +1582,7 @@ function buildTagHtml(p, idAttr = '', override = {}) {
           <div class="slip-kv-row">
             <span class="slip-kv-lbl">Company</span>
             <span class="slip-kv-col">:</span>
-            <span class="slip-kv-val ${d.brand ? 'is-brand' : 'is-placeholder'}${alignCls}">${d.brand ? escapeHtml(d.brand) : '—'}</span>
+            <div class="slip-kv-val ${d.brand ? 'is-brand' : 'is-placeholder'}${alignCls}">${d.brand ? `<span class="slip-brand-badge">${escapeHtml(d.brand)}</span>` : '—'}</div>
           </div>
 
           <div class="slip-kv-row">
@@ -1612,7 +1623,7 @@ function buildTagHtml(p, idAttr = '', override = {}) {
             <div class="slip-kv-row">
               <span class="slip-kv-lbl">Free Offer</span>
               <span class="slip-kv-col">:</span>
-              <span class="slip-kv-val${alignCls}">${escapeHtml(d.freeOffer)}</span>
+              <div class="slip-kv-val${alignCls}"><span class="slip-offer-badge">${escapeHtml(d.freeOffer)}</span></div>
             </div>
           ` : ''}
 
@@ -1623,8 +1634,8 @@ function buildTagHtml(p, idAttr = '', override = {}) {
               <div class="slip-kv-val${alignCls}">
                 <div class="slip-feat-lines">
                   ${d.features.length
-                    ? d.features.slice(0, 4).map(line => `<div class="slip-feat-item">&bull; ${escapeHtml(line)}</div>`).join('')
-                    : '<div class="slip-feat-item is-placeholder">&bull; —</div>'}
+                    ? d.features.slice(0, 4).map(line => `<div class="slip-feat-item"><span class="slip-feat-dot">&bull;</span>${escapeHtml(line)}</div>`).join('')
+                    : '<div class="slip-feat-item is-placeholder"><span class="slip-feat-dot">&bull;</span>—</div>'}
                 </div>
               </div>
             </div>
@@ -1647,6 +1658,88 @@ function buildTagHtml(p, idAttr = '', override = {}) {
       </div>
     </div>
   `;
+}
+
+const LOCAL_PRINT_CACHE_KEY = 'ue_print_history_v1';
+
+function readPrintHistoryLocal() {
+  try {
+    const raw = localStorage.getItem(LOCAL_PRINT_CACHE_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePrintHistoryLocal(batchRecord) {
+  try {
+    const list = readPrintHistoryLocal();
+    list.unshift(batchRecord);
+    localStorage.setItem(LOCAL_PRINT_CACHE_KEY, JSON.stringify(list.slice(0, 100)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+async function logBatchRecord({ batch_name, action_type, sheet_layout, template_name, items }) {
+  const cleanItems = (Array.isArray(items) ? items : []).map(it => ({
+    product_id: it.id || it.product_id || null,
+    product_name: it.name || it.product_name || 'Custom Tag',
+    brand: String(it.brand || ''),
+    model: String(it.model || ''),
+    free_offer: String(it.free_offer || ''),
+    warranty: String(it.warranty || ''),
+    product_code: String(it.product_code || it.sku || ''),
+    qty: Math.max(1, Number(it.qty || 1)),
+    mrp: Number(it.mrp) || 0,
+    online_price: Number(it.online_price) || 0,
+    store_price: Number(it.store_price) || 0,
+    offer_price: Number(it.offer_price) || 0,
+    savings: Number(it.savings) || 0
+  }));
+  const totalTags = cleanItems.reduce((s, it) => s + it.qty, 0) || 1;
+  const nowStamp = new Date().toLocaleString('en-IN', { hour12: false });
+
+  let serverRes = null;
+  try {
+    serverRes = await api('/api/batches', {
+      method: 'POST',
+      body: JSON.stringify({
+        batch_name,
+        action_type,
+        sheet_layout,
+        template_name,
+        items: items
+      })
+    });
+  } catch (err) {
+    console.warn('Print batch server log fallback:', err.message);
+  }
+
+  // Always cache locally when running on non-durable serverless (/tmp) or when server log failed
+  if (!state.settings?.durable || !serverRes?.id) {
+    savePrintHistoryLocal({
+      id: serverRes?.id ? `local-${serverRes.id}-${Date.now()}` : `local-${Date.now()}`,
+      server_id: serverRes?.id || null,
+      batch_name,
+      action_type,
+      sheet_layout,
+      template_name,
+      total_tags: serverRes?.total_tags || totalTags,
+      item_count: cleanItems.length || 1,
+      status: 'Completed',
+      created_by: state.user?.username || 'staff',
+      created_at: nowStamp,
+      items: cleanItems
+    });
+  }
+
+  try {
+    await (state.user && state.user.role === 'ADMIN' ? Promise.all([loadDashboard(), loadBatches(true)]) : loadBatches(true));
+  } catch {
+    // Non-blocking UI refresh
+  }
 }
 
 async function printTags(products, mode = 'single', override = {}, batchItemsPayload = null) {
@@ -1675,40 +1768,47 @@ async function printTags(products, mode = 'single', override = {}, batchItemsPay
   }
 
   const recordItems = batchItemsPayload || products.map(p => ({ ...p, qty: Math.max(1, Number(p.qty) || 1) }));
-  await api('/api/batches', {
-    method: 'POST',
-    body: JSON.stringify({
-      batch_name: recordItems.length === 1 && products.length === 1 ? products[0].name : `Bulk A4 (${products.length} tags)`,
-      action_type: mode === 'single' ? 'Print Single Tag' : 'Bulk A4 Print',
-      sheet_layout: mode === 'single' ? '75x116mm' : `A4-${orient}`,
-      template_name: getActiveBatchTemplateName(),
-      items: recordItems
-    })
+  await logBatchRecord({
+    batch_name: recordItems.length === 1 && products.length === 1 ? products[0].name : `Bulk A4 (${products.length} tags)`,
+    action_type: mode === 'single' ? 'Print Single Tag' : 'Bulk A4 Print',
+    sheet_layout: mode === 'single' ? '75x116mm' : `A4-${orient}`,
+    template_name: getActiveBatchTemplateName(),
+    items: recordItems
   });
-  await (state.user && state.user.role === 'ADMIN' ? Promise.all([loadDashboard(), loadBatches()]) : loadBatches());
   window.print();
 }
 
-document.getElementById('printSingleBtn').addEventListener('click', () => {
+document.getElementById('printSingleBtn').addEventListener('click', async () => {
   const v = getFormValues();
   if (!v.name) return showToast('Enter a Product Name first.', 'error');
-  printTags([v], 'single');
+  try {
+    await printTags([v], 'single');
+  } catch (err) {
+    showToast(err.message || 'Could not print tag.', 'error');
+  }
 });
 
-document.getElementById('bulkPrintBtn').addEventListener('click', () => {
+document.getElementById('bulkPrintBtn').addEventListener('click', async () => {
   const ready = getReadyBulkItems();
   const expanded = getExpandedBulkTags();
   if (!expanded.length) return showToast('Add at least one valid product and quantity.', 'error');
-  printTags(expanded, 'a4', getBulkOverrideOptions(), ready);
+  try {
+    await printTags(expanded, 'a4', getBulkOverrideOptions(), ready);
+  } catch (err) {
+    showToast(err.message || 'Could not print sheet.', 'error');
+  }
 });
 
 async function renderTagToCanvas(p, resScale = 1, override = {}) {
   const d = getTagRenderData(p, override);
-  const BLACK = '#000000';
-  const DARK = '#111111';
-  const CHARCOAL = '#222222';
-  const GRAY = '#4B5563';
-  const MUTED = '#6B7280';
+  const NAVY = '#172554';
+  const GOLD = '#F59E0B';
+  const BLUE = '#2563EB';
+  const RED = '#DC2626';
+  const TEAL = '#0F766E';
+  const SLATE = '#334155';
+  const DARK = '#0F172A';
+  const MUTED = '#94A3B8';
   const W = 886, H = 1370; // 75mm x 116mm at 300 DPI (36px = 3mm outer margin)
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(W * resScale);
@@ -1723,73 +1823,65 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     img.src = src;
   });
 
-  const toGrayscaleCanvas = (img, dw, dh) => {
-    const tmp = document.createElement('canvas');
-    tmp.width = Math.max(1, Math.round(dw));
-    tmp.height = Math.max(1, Math.round(dh));
-    const tctx = tmp.getContext('2d');
-    tctx.drawImage(img, 0, 0, tmp.width, tmp.height);
+  const loadSvgSafe = async (url) => {
     try {
-      const idata = tctx.getImageData(0, 0, tmp.width, tmp.height);
-      const px = idata.data;
-      for (let i = 0; i < px.length; i += 4) {
-        if (px[i + 3] === 0) continue;
-        let lum = Math.round(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
-        lum = Math.max(0, Math.min(255, Math.round((lum - 128) * 1.25 + 128)));
-        px[i] = px[i + 1] = px[i + 2] = lum;
+      const resp = await fetch(url);
+      if (resp.ok) {
+        const svgText = await resp.text();
+        const dataUri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText)}`;
+        const img = await loadImg(dataUri);
+        if (img) return img;
       }
-      tctx.putImageData(idata, 0, 0);
-    } catch (_) {
-      // Fallback if pixel read is restricted
-    }
-    return tmp;
+    } catch {}
+    return loadImg(url);
   };
 
-  // Pure white outer background with 3mm margin (36px) around thin black frame
+  // Pure white outer background with 3mm margin (36px) around full-color Deep Navy frame
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, W, H);
 
   const fL = 36, fT = 36, fR = W - 36, fB = H - 36;
   const fW = fR - fL;
+
+  // Gold top crown bar inside frame
+  ctx.fillStyle = GOLD;
+  ctx.fillRect(fL, fT, fW, 8);
+
   let curY = fT + 22;
 
-  // Header Section: Shop Logo (grayscale) + 3-row Brand Logos SVG
+  // Header Section: Vivid Full-Color Shop Logo + Full-Color 3-row Brand Logos SVG
   if (d.showLogo) {
     const logoImg = await loadImg('/logo.png');
     if (logoImg) {
       const sc = Math.min(640 / logoImg.width, 118 / logoImg.height);
       const dw = logoImg.width * sc, dh = logoImg.height * sc;
-      const grayLogo = toGrayscaleCanvas(logoImg, dw, dh);
-      ctx.drawImage(grayLogo, (W - dw) / 2, curY + Math.max(0, (118 - dh) / 2), dw, dh);
+      ctx.drawImage(logoImg, (W - dw) / 2, curY + Math.max(0, (118 - dh) / 2), dw, dh);
     }
-    curY += 130;
+    curY += 128;
   }
 
   if (d.showBrands) {
-    if (d.showLogo) {
-      ctx.strokeStyle = '#D1D5DB';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(fL + 26, curY);
-      ctx.lineTo(fR - 26, curY);
-      ctx.stroke();
-      curY += 14;
-    }
-    const brandsImg = await loadImg('/brand-logos.svg');
+    const brandsImg = await loadSvgSafe('/brand-logos.svg');
+    const targetW = fW - 56;
+    const sc = brandsImg ? Math.min(targetW / (brandsImg.width || 680), 160 / (brandsImg.height || 140)) : (targetW / 680);
+    const dw = (brandsImg?.width || 680) * sc;
+    const dh = (brandsImg?.height || 140) * sc;
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fillRect(fL + 10, curY, fW - 20, dh + 14);
+    ctx.strokeStyle = '#DBEAFE';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(fL + 10, curY);
+    ctx.lineTo(fR - 10, curY);
+    ctx.stroke();
     if (brandsImg) {
-      const targetW = fW - 56;
-      const sc = Math.min(targetW / (brandsImg.width || 680), 160 / (brandsImg.height || 140));
-      const dw = (brandsImg.width || 680) * sc;
-      const dh = (brandsImg.height || 140) * sc;
-      ctx.drawImage(brandsImg, (W - dw) / 2, curY, dw, dh);
-      curY += Math.round(dh) + 14;
-    } else {
-      curY += 160;
+      ctx.drawImage(brandsImg, (W - dw) / 2, curY + 7, dw, dh);
     }
+    curY += Math.round(dh) + 20;
   }
 
   if (d.showLogo || d.showBrands) {
-    ctx.strokeStyle = BLACK;
+    ctx.strokeStyle = NAVY;
     ctx.lineWidth = 4.5;
     ctx.beginPath();
     ctx.moveTo(fL, curY);
@@ -1800,7 +1892,7 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     curY += 32;
   }
 
-  // Product Details Section (Left-aligned specification table)
+  // Product Details Section (Left-aligned full-color specification table)
   const drawWrappedText = (text, x, startY, maxW, lineH, maxLines, alignMode) => {
     const words = String(text).split(/\s+/);
     const out = [];
@@ -1838,7 +1930,7 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
   const footTop = fB - 166;
 
   const drawRowRule = (y) => {
-    ctx.strokeStyle = '#E5E7EB';
+    ctx.strokeStyle = '#E2E8F0';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(lblX, y);
@@ -1848,33 +1940,51 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
 
   const drawKvLabel = (lbl, y) => {
     ctx.textAlign = 'left';
-    ctx.fillStyle = DARK;
+    ctx.fillStyle = SLATE;
     ctx.font = '700 26px sans-serif';
     ctx.fillText(lbl, lblX, y);
+    ctx.fillStyle = '#64748B';
     ctx.fillText(':', colX, y);
   };
 
   // Company
   drawKvLabel('Company', curY);
-  ctx.textAlign = d.align === 'center' ? 'center' : 'left';
-  ctx.fillStyle = d.brand ? BLACK : MUTED;
-  ctx.font = `${d.brand ? '800' : '600'} 29px sans-serif`;
-  ctx.fillText(d.brand ? d.brand.toUpperCase() : '—', d.align === 'center' ? valX + valW / 2 : valX, curY, valW);
+  if (d.brand) {
+    ctx.font = '800 27px sans-serif';
+    const bTxt = d.brand.toUpperCase();
+    const bw = Math.min(ctx.measureText(bTxt).width + 32, valW);
+    const bx = d.align === 'center' ? valX + (valW - bw) / 2 : valX;
+    ctx.fillStyle = '#EFF6FF';
+    ctx.strokeStyle = '#BFDBFE';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(bx, curY - 28, bw, 38, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = NAVY;
+    ctx.textAlign = 'center';
+    ctx.fillText(bTxt, bx + bw / 2, curY, valW - 18);
+  } else {
+    ctx.textAlign = d.align === 'center' ? 'center' : 'left';
+    ctx.fillStyle = MUTED;
+    ctx.font = '600 27px sans-serif';
+    ctx.fillText('—', d.align === 'center' ? valX + valW / 2 : valX, curY);
+  }
   curY += 20;
   drawRowRule(curY);
   curY += 48;
 
-  // Model (+ smaller subtext modelCode below + optional SKU)
+  // Model (+ Royal Blue subtext modelCode below + optional SKU)
   drawKvLabel('Model', curY);
   const titlePx = Math.round(d.titlePt * 3.05);
-  ctx.fillStyle = d.isPlaceholder ? MUTED : BLACK;
+  ctx.fillStyle = d.isPlaceholder ? MUTED : DARK;
   ctx.font = `${d.isPlaceholder ? '600' : '800'} ${titlePx}px sans-serif`;
   const nextY = drawWrappedText(d.title, valX, curY, valW, Math.round(titlePx * 1.18), 2, d.align);
   let subY = nextY - Math.round(titlePx * 0.25);
 
   if (d.modelCode) {
-    ctx.fillStyle = GRAY;
-    ctx.font = '600 24px sans-serif';
+    ctx.fillStyle = BLUE;
+    ctx.font = '700 24px sans-serif';
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
     ctx.fillText(d.modelCode, d.align === 'center' ? valX + valW / 2 : valX, subY + 12, valW);
     subY += 32;
@@ -1883,7 +1993,7 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     const codeText = d.skuCode;
     const barCount = Math.min(codeText.length * 2, 16);
     let bx = valX;
-    ctx.fillStyle = DARK;
+    ctx.fillStyle = '#1E293B';
     for (let i = 0; i < barCount; i++) {
       const ch = codeText.charCodeAt(i % codeText.length);
       const bw = ch % 2 === 0 ? 4 : 6;
@@ -1891,7 +2001,7 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
       bx += bw + 4;
     }
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#374151';
+    ctx.fillStyle = SLATE;
     ctx.font = '700 19px monospace';
     ctx.fillText(codeText, bx + 10, subY + 22);
     subY += 32;
@@ -1900,19 +2010,19 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
   drawRowRule(curY);
   curY += 48;
 
-  // M.R.P
+  // M.R.P (Red Strikethrough)
   if (d.showMrp && curY < footTop - 56) {
     drawKvLabel('M.R.P', curY);
     const mx = d.align === 'center' ? valX + valW / 2 : valX;
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
     if (d.mrp > 0) {
-      ctx.fillStyle = '#374151';
+      ctx.fillStyle = '#64748B';
       ctx.font = '700 29px sans-serif';
       ctx.fillText(d.mrpText, mx, curY);
       const mw = ctx.measureText(d.mrpText).width;
       const sx = d.align === 'center' ? mx - mw / 2 : mx;
-      ctx.strokeStyle = BLACK;
-      ctx.lineWidth = 3.6;
+      ctx.strokeStyle = RED;
+      ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.moveTo(sx - 4, curY - 9);
       ctx.lineTo(sx + mw + 4, curY - 9);
@@ -1952,7 +2062,7 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     const ox = d.align === 'center' ? valX + valW / 2 : valX;
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
     if (d.store > 0) {
-      ctx.fillStyle = BLACK;
+      ctx.fillStyle = NAVY;
       ctx.font = '800 30px sans-serif';
       ctx.fillText(d.ourText, ox, curY);
     } else {
@@ -1968,45 +2078,63 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
   // Free Offer (shown only when an offer is selected/entered)
   if (d.freeOffer && curY < footTop - 56) {
     drawKvLabel('Free Offer', curY);
-    ctx.textAlign = d.align === 'center' ? 'center' : 'left';
-    ctx.fillStyle = DARK;
-    ctx.font = '700 27px sans-serif';
-    curY = drawWrappedText(d.freeOffer, valX, curY, valW, 32, 2, d.align) - 10;
+    ctx.font = '800 25px sans-serif';
+    const fw = Math.min(ctx.measureText(d.freeOffer).width + 28, valW);
+    const fx = d.align === 'center' ? valX + (valW - fw) / 2 : valX;
+    ctx.fillStyle = '#CCFBF1';
+    ctx.strokeStyle = '#99F6E4';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(fx, curY - 26, fw, 36, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = TEAL;
+    ctx.textAlign = 'center';
+    ctx.fillText(d.freeOffer, fx + fw / 2, curY, fw - 16);
+    curY += 20;
     drawRowRule(curY);
     curY += 48;
   }
 
-  // Key Features
+  // Key Features (Royal Blue bullet dot)
   if (d.showFeatures && curY < footTop - 40) {
     drawKvLabel('Key Features', curY);
     const lines = d.features.length ? d.features.slice(0, 4) : ['—'];
     const isPh = d.features.length === 0;
-    ctx.fillStyle = isPh ? MUTED : DARK;
     ctx.font = '600 26px sans-serif';
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
-    const fx = d.align === 'center' ? valX + valW / 2 : valX;
     let fy = curY;
     for (const item of lines) {
       if (fy > footTop - 18) break;
-      ctx.fillText(`• ${item}`, fx, fy, valW);
+      if (d.align === 'center') {
+        ctx.fillStyle = isPh ? MUTED : DARK;
+        ctx.fillText(`• ${item}`, valX + valW / 2, fy, valW);
+      } else {
+        ctx.fillStyle = BLUE;
+        ctx.fillText('•', valX, fy);
+        ctx.fillStyle = isPh ? MUTED : DARK;
+        ctx.fillText(item, valX + 20, fy, valW - 20);
+      }
       fy += 35;
     }
   }
 
-  // Footer Price Banner: Dark Charcoal Box with White Left Copy & Large White Right Price Box
-  ctx.fillStyle = CHARCOAL;
+  // Footer Price Banner: Deep Navy & Gold Banner with Left Gold Badge & White Price Box
+  ctx.fillStyle = NAVY;
   ctx.fillRect(fL, footTop, fW, fB - footTop);
+  ctx.fillStyle = GOLD;
+  ctx.fillRect(fL, footTop, fW, 7.5);
 
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '800 30px sans-serif';
-  ctx.fillText('Special Price :', lblX, d.savings > 0 ? footTop + 58 : footTop + 92);
+  ctx.fillStyle = '#FEF3C7';
+  ctx.font = '800 29px sans-serif';
+  ctx.fillText('Special Price :', lblX, d.savings > 0 ? footTop + 60 : footTop + 92);
 
   if (d.savings > 0) {
     const saveText = `SAVE ${formatINR(d.savings)}${d.pctOff > 0 ? ` • ${d.pctOff}% OFF` : ''}`;
-    ctx.font = '800 21px sans-serif';
+    ctx.font = '900 21px sans-serif';
     const sw = Math.min(ctx.measureText(saveText).width + 34, 370);
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = GOLD;
     ctx.beginPath();
     ctx.roundRect(lblX, footTop + 82, sw, 42, 21);
     ctx.fill();
@@ -2015,19 +2143,22 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     ctx.fillText(saveText, lblX + sw / 2, footTop + 110, sw - 20);
   }
 
-  // Right White Box + Small Price-Tag Icon + Bold Dark Price Text
+  // Right White Box + Gold Border + Royal Blue Price-Tag Icon + Bold Navy Price Text
   const boxW = 356, boxH = 104;
   const boxX = fR - 26 - boxW, boxY = footTop + 31;
   ctx.fillStyle = '#FFFFFF';
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.roundRect(boxX, boxY, boxW, boxH, 9);
+  ctx.roundRect(boxX, boxY, boxW, boxH, 10);
   ctx.fill();
+  ctx.stroke();
 
   // Small crisp tag icon inside left of white box
   ctx.save();
   ctx.translate(boxX + 20, boxY + 34);
   ctx.scale(1.5, 1.5);
-  ctx.strokeStyle = DARK;
+  ctx.strokeStyle = BLUE;
   ctx.lineWidth = 2.2;
   ctx.lineJoin = 'round';
   ctx.beginPath();
@@ -2038,7 +2169,7 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
   ctx.lineTo(12, 2);
   ctx.closePath();
   ctx.stroke();
-  ctx.fillStyle = DARK;
+  ctx.fillStyle = BLUE;
   ctx.beginPath();
   ctx.arc(7, 7, 1.8, 0, Math.PI * 2);
   ctx.fill();
@@ -2052,14 +2183,14 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     spPx -= 2;
     ctx.font = `900 ${spPx}px sans-serif`;
   }
-  ctx.fillStyle = d.offer > 0 ? BLACK : MUTED;
+  ctx.fillStyle = d.offer > 0 ? NAVY : MUTED;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(d.offer > 0 ? d.specialText : '—', textAreaX + textAreaW / 2, boxY + boxH / 2 + 2);
   ctx.textBaseline = 'alphabetic';
 
-  // Thin black rectangular border around entire content area
-  ctx.strokeStyle = BLACK;
+  // Crisp Deep Navy rectangular border around entire content area
+  ctx.strokeStyle = NAVY;
   ctx.lineWidth = 4.5;
   ctx.strokeRect(fL, fT, fW, fB - fT);
 
@@ -2183,32 +2314,36 @@ async function downloadTagsPdf(products, mode = 'single', override = {}, batchIt
   if (logBatch) {
     const orientVal = mode === 'single' ? '75x116mm' : `A4-${document.getElementById('bulkOrientation').value || 'portrait-4-lg'}`;
     const recordItems = batchItemsPayload || products.map(p => ({ ...p, qty: Math.max(1, Number(p.qty) || 1) }));
-    await api('/api/batches', {
-      method: 'POST',
-      body: JSON.stringify({
-        batch_name: recordItems.length === 1 && products.length === 1 ? products[0].name : `Bulk PDF (${products.length} tags)`,
-        action_type: mode === 'single' ? 'PDF Download' : 'Bulk A4 PDF',
-        sheet_layout: orientVal,
-        template_name: getActiveBatchTemplateName(override.themeKey),
-        items: recordItems
-      })
+    await logBatchRecord({
+      batch_name: recordItems.length === 1 && products.length === 1 ? products[0].name : `Bulk PDF (${products.length} tags)`,
+      action_type: mode === 'single' ? 'PDF Download' : 'Bulk A4 PDF',
+      sheet_layout: orientVal,
+      template_name: getActiveBatchTemplateName(override.themeKey),
+      items: recordItems
     });
-    await (state.user && state.user.role === 'ADMIN' ? Promise.all([loadDashboard(), loadBatches()]) : loadBatches());
   }
   showToast('PDF downloaded!', 'success');
 }
 
-document.getElementById('downloadPdfBtn').addEventListener('click', () => {
+document.getElementById('downloadPdfBtn').addEventListener('click', async () => {
   const v = getFormValues();
   if (!v.name) return showToast('Enter a Product Name first.', 'error');
-  downloadTagsPdf([v], 'single');
+  try {
+    await downloadTagsPdf([v], 'single');
+  } catch (err) {
+    showToast(err.message || 'Could not generate PDF.', 'error');
+  }
 });
 
-document.getElementById('bulkPdfBtn').addEventListener('click', () => {
+document.getElementById('bulkPdfBtn').addEventListener('click', async () => {
   const ready = getReadyBulkItems();
   const expanded = getExpandedBulkTags();
   if (!expanded.length) return showToast('Add at least one valid product and quantity.', 'error');
-  downloadTagsPdf(expanded, 'a4', getBulkOverrideOptions(), ready);
+  try {
+    await downloadTagsPdf(expanded, 'a4', getBulkOverrideOptions(), ready);
+  } catch (err) {
+    showToast(err.message || 'Could not generate bulk PDF.', 'error');
+  }
 });
 
 // =========================================================
@@ -2260,13 +2395,42 @@ async function loadBatches(resetPage = true) {
   const data = await api(`/api/batches?${params.toString()}`);
   const batches = Array.isArray(data.items) ? data.items : (Array.isArray(data) ? data : (data.batches || []));
   const legacy = (state.historyPage === 1 && Array.isArray(data.legacy)) ? data.legacy : [];
-  state.batches = [...batches, ...legacy];
-  const totalBatches = Number(data.total ?? batches.length);
+  let combined = [...batches, ...legacy];
+
+  // Merge cached local print history when running on non-durable serverless (/tmp)
+  if (!state.settings?.durable) {
+    const matchesLocalLayout = (rawLay, filterLay) => {
+      if (!filterLay) return true;
+      const raw = String(rawLay || '').toLowerCase();
+      if (filterLay === 'single') return raw === 'single' || raw === '75x116mm' || raw === '2.40x3.34';
+      return raw === filterLay || raw === `a4-${filterLay}` || raw.endsWith(`-${filterLay}`);
+    };
+    const localExtra = readPrintHistoryLocal().filter(lb => {
+      if (lb.server_id && batches.some(b => Number(b.id) === Number(lb.server_id) && String(b.batch_name || '') === String(lb.batch_name || ''))) {
+        return false;
+      }
+      if (q) {
+        const hay = `${lb.batch_name || ''} ${lb.sheet_layout || ''} ${lb.created_by || ''}`.toLowerCase();
+        if (!hay.includes(q.toLowerCase())) return false;
+      }
+      if (action && !String(lb.action_type || '').toLowerCase().includes(action.toLowerCase())) return false;
+      if (!matchesLocalLayout(lb.sheet_layout, layout)) return false;
+      return true;
+    });
+    if (state.historyPage === 1) {
+      combined = [...batches, ...localExtra, ...legacy];
+    }
+  }
+
+  state.batches = combined;
+  const totalBatches = Math.max(Number(data.total ?? batches.length), state.batches.length);
 
   const tbody = document.getElementById('historyTableBody');
   tbody.innerHTML = state.batches.length
     ? state.batches.map(b => {
-      const batchCode = b.is_legacy ? 'LEGACY' : `#PB-${String(b.id).padStart(4, '0')}`;
+      const isLocal = String(b.id || '').startsWith('local-');
+      const batchCode = b.is_legacy ? 'LEGACY' : (isLocal ? 'SAVED' : `#PB-${String(b.id).padStart(4, '0')}`);
+      const argId = isLocal || b.is_legacy ? `'${String(b.id)}'` : Number(b.id);
       return `
       <tr>
         <td><code>${escapeHtml(batchCode)}</code></td>
@@ -2281,14 +2445,14 @@ async function loadBatches(resetPage = true) {
           ${b.is_legacy
             ? '<span class="badge-pill badge-muted">Legacy Record</span>'
             : `<div class="table-actions">
-                <button class="btn btn-secondary btn-sm" onclick="viewBatchDetails(${b.id})">View</button>
-                <button class="btn btn-outline btn-sm" onclick="reprintBatch(${b.id})">Reprint</button>
-                <button class="btn btn-primary btn-sm" onclick="downloadBatchPdf(${b.id})">PDF</button>
+                <button class="btn btn-secondary btn-sm" onclick="viewBatchDetails(${argId})">View</button>
+                <button class="btn btn-outline btn-sm" onclick="reprintBatch(${argId})">Reprint</button>
+                <button class="btn btn-primary btn-sm" onclick="downloadBatchPdf(${argId})">PDF</button>
               </div>`}
         </td>
       </tr>`;
     }).join('')
-    : '<tr><td colspan="9"><div class="empty-state">No print batches match your filters.</div></td></tr>';
+    : '<tr><td colspan="9"><div class="empty-state">No print history yet. Print a tag or download a PDF to record it here.</div></td></tr>';
 
   const totalPages = Math.max(1, Math.ceil(totalBatches / state.historyPageSize));
   const infoEl = document.getElementById('historyPaginationInfo');
@@ -2306,40 +2470,61 @@ document.getElementById('historyRefreshBtn')?.addEventListener('click', () => lo
 document.getElementById('historyPrevBtn')?.addEventListener('click', () => { if (state.historyPage > 1) { state.historyPage--; loadBatches(false); } });
 document.getElementById('historyNextBtn')?.addEventListener('click', () => { state.historyPage++; loadBatches(false); });
 
+async function resolveBatchDetail(batchId) {
+  const idStr = String(batchId || '');
+  if (idStr.startsWith('local-')) {
+    const cached = readPrintHistoryLocal().find(b => String(b.id) === idStr);
+    if (cached) return { batch: cached, items: cached.items || [] };
+  }
+  try {
+    return await api(`/api/batches/${batchId}?detail=1`);
+  } catch (err) {
+    const fallback = state.batches.find(b => String(b.id) === idStr) || readPrintHistoryLocal().find(b => String(b.server_id) === idStr);
+    if (fallback && Array.isArray(fallback.items)) return { batch: fallback, items: fallback.items };
+    throw err;
+  }
+}
+
 window.viewBatchDetails = async function (batchId) {
-  const data = await api(`/api/batches/${batchId}?detail=1`);
-  const b = data.batch || {};
-  const items = data.items || [];
-  openDetailModal(`Print Batch #PB-${String(batchId).padStart(4, '0')} – ${b.batch_name || 'Details'}`, `
-    <p class="muted" style="margin-bottom:0.85rem;">
-      Action: <strong>${escapeHtml(b.action_type || '')}</strong> &bull;
-      Layout: <strong>${escapeHtml(b.sheet_layout || '')}</strong> &bull;
-      Template: <strong>${escapeHtml(b.template_name || 'Standard')}</strong> &bull;
-      By: <strong>${escapeHtml(b.created_by || '')}</strong> &bull;
-      ${escapeHtml(b.created_at || '')}
-    </p>
-    <div class="table-responsive">
-      <table class="product-table">
-        <thead><tr><th>Product</th><th>Brand / Model</th><th>Qty</th><th>MRP</th><th>Online Price</th><th>Our Price</th><th>Selling Price</th><th>Savings</th></tr></thead>
-        <tbody>
-          ${items.map(i => `<tr>
-            <td><strong>${escapeHtml(i.product_name)}</strong>${i.product_code ? `<div class="text-muted-xs">${escapeHtml(i.product_code)}</div>` : ''}</td>
-            <td>${escapeHtml(i.brand || '—')}${i.model ? ` / ${escapeHtml(i.model)}` : ''}</td>
-            <td class="tabular-nums">${i.qty || 1}</td>
-            <td class="tabular-nums">${formatINR(i.mrp)}</td>
-            <td class="tabular-nums">${formatINR(i.online_price || 0)}</td>
-            <td class="tabular-nums">${formatINR(i.store_price)}</td>
-            <td class="tabular-nums"><strong>${formatINR(i.offer_price)}</strong></td>
-            <td class="tabular-nums">${formatINR(i.savings)}</td>
-          </tr>`).join('')}
-        </tbody>
-      </table>
-    </div>
-    <div class="modal-footer">
-      <button type="button" class="btn btn-outline btn-sm" onclick="closeDetailModal();reprintBatch(${batchId});">Reprint Batch</button>
-      <button type="button" class="btn btn-primary btn-sm" onclick="closeDetailModal();downloadBatchPdf(${batchId});">Download PDF</button>
-    </div>
-  `);
+  try {
+    const data = await resolveBatchDetail(batchId);
+    const b = data.batch || {};
+    const items = data.items || [];
+    const argId = String(batchId).startsWith('local-') ? `'${String(batchId)}'` : Number(batchId);
+    const titlePrefix = String(batchId).startsWith('local-') ? 'Print Batch' : `Print Batch #PB-${String(batchId).padStart(4, '0')}`;
+    openDetailModal(`${titlePrefix} – ${b.batch_name || 'Details'}`, `
+      <p class="muted" style="margin-bottom:0.85rem;">
+        Action: <strong>${escapeHtml(b.action_type || '')}</strong> &bull;
+        Layout: <strong>${escapeHtml(b.sheet_layout || '')}</strong> &bull;
+        Template: <strong>${escapeHtml(b.template_name || 'Standard')}</strong> &bull;
+        By: <strong>${escapeHtml(b.created_by || '')}</strong> &bull;
+        ${escapeHtml(b.created_at || '')}
+      </p>
+      <div class="table-responsive">
+        <table class="product-table">
+          <thead><tr><th>Product</th><th>Brand / Model</th><th>Qty</th><th>MRP</th><th>Online Price</th><th>Our Price</th><th>Selling Price</th><th>Savings</th></tr></thead>
+          <tbody>
+            ${items.map(i => `<tr>
+              <td><strong>${escapeHtml(i.product_name)}</strong>${i.product_code ? `<div class="text-muted-xs">${escapeHtml(i.product_code)}</div>` : ''}</td>
+              <td>${escapeHtml(i.brand || '—')}${i.model ? ` / ${escapeHtml(i.model)}` : ''}</td>
+              <td class="tabular-nums">${i.qty || 1}</td>
+              <td class="tabular-nums">${formatINR(i.mrp)}</td>
+              <td class="tabular-nums">${formatINR(i.online_price || 0)}</td>
+              <td class="tabular-nums">${formatINR(i.store_price)}</td>
+              <td class="tabular-nums"><strong>${formatINR(i.offer_price)}</strong></td>
+              <td class="tabular-nums">${formatINR(i.savings)}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeDetailModal();reprintBatch(${argId});">Reprint Batch</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="closeDetailModal();downloadBatchPdf(${argId});">Download PDF</button>
+      </div>
+    `);
+  } catch (err) {
+    showToast(err.message || 'Could not load batch details.', 'error');
+  }
 };
 
 function expandBatchItems(items) {
@@ -2367,17 +2552,25 @@ function expandBatchItems(items) {
 }
 
 window.reprintBatch = async function (batchId) {
-  const items = await api(`/api/batches/${batchId}`);
-  const expanded = expandBatchItems(items);
-  if (!expanded.length) return showToast('No tags found in batch.', 'error');
-  printTags(expanded, expanded.length === 1 ? 'single' : 'a4');
+  try {
+    const data = await resolveBatchDetail(batchId);
+    const expanded = expandBatchItems(data.items || []);
+    if (!expanded.length) return showToast('No tags found in batch.', 'error');
+    await printTags(expanded, expanded.length === 1 ? 'single' : 'a4');
+  } catch (err) {
+    showToast(err.message || 'Could not reprint batch.', 'error');
+  }
 };
 
 window.downloadBatchPdf = async function (batchId) {
-  const items = await api(`/api/batches/${batchId}`);
-  const expanded = expandBatchItems(items);
-  if (!expanded.length) return showToast('No tags found in batch.', 'error');
-  await downloadTagsPdf(expanded, expanded.length === 1 ? 'single' : 'a4', {}, null, { logBatch: false });
+  try {
+    const data = await resolveBatchDetail(batchId);
+    const expanded = expandBatchItems(data.items || []);
+    if (!expanded.length) return showToast('No tags found in batch.', 'error');
+    await downloadTagsPdf(expanded, expanded.length === 1 ? 'single' : 'a4', {}, null, { logBatch: false });
+  } catch (err) {
+    showToast(err.message || 'Could not download batch PDF.', 'error');
+  }
 };
 
 document.getElementById('csvImportInput').addEventListener('change', (e) => {
