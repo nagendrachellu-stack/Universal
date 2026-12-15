@@ -437,25 +437,25 @@ test('Price Tag PDF Dimensions, A4 Layouts, Indian Words & Invoice Design Constr
   const invoiceJs = fs.readFileSync(path.join(ROOT, 'public/invoice.js'), 'utf8');
 
   const indexHtml = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
-  // Verify ERP color tokens, single showroom tag with shop logo & top brand strip, 2.40 x 3.34 tag size, 1.5px border, and all 5 A4 print layouts
+  // Verify ERP color tokens, single PVC badge-holder B&W tag (75mm x 116mm, 3mm margin, thin black border), and all 5 A4 print layouts
   assert.ok(stylesCss.includes('#172554') && stylesCss.includes('#2563EB') && stylesCss.includes('#0D9488') && stylesCss.includes('#F8FAFC'));
-  assert.ok(stylesCss.includes('width: 2.40in;') && stylesCss.includes('height: 3.34in;'));
-  assert.ok(stylesCss.includes('border: 1.5px solid var(--tag-primary);'));
+  assert.ok(stylesCss.includes('width: 75mm;') && stylesCss.includes('height: 116mm;') && stylesCss.includes('padding: 3mm;'));
+  assert.ok(stylesCss.includes('border: 1.5px solid #000000;') && stylesCss.includes('background: #222222;'));
   assert.ok(indexHtml.includes('sidebar-logo-img') && !indexHtml.includes('>UEF<'), 'Sidebar must show shop logo instead of UEF badge');
   assert.ok(!indexHtml.includes('data-page="templates"') && !indexHtml.includes('id="page-templates"'), 'Templates UI must be removed');
   const brandSvg = fs.readFileSync(path.join(ROOT, 'public/brand-logos.svg'), 'utf8');
   for (const layout of ['orient-portrait-4-lg', 'orient-portrait-4', 'orient-landscape-4', 'orient-portrait', 'orient-landscape', 'cut-dashed']) {
     assert.ok(stylesCss.includes(layout), `Missing CSS print rule: ${layout}`);
   }
-  assert.ok(stylesCss.includes('.slip-crown-bar') && stylesCss.includes('.slip-inner-frame') && stylesCss.includes('.slip-tag-outline-svg'), 'Modern showroom crown bar, inner frame and stitched outline tag styles must exist');
+  assert.ok(stylesCss.includes('.slip-inner-frame') && stylesCss.includes('.slip-price-box') && stylesCss.includes('.slip-sp-save'));
   for (const brandMark of ['LG', 'SAMSUNG', 'Whirlpool', 'IFB', 'Godrej', 'Haier', 'VOLTAS', 'BLUE STAR', 'ONIDA', 'MITSUBISHI', 'DAIKIN', 'O GENERAL']) {
     assert.ok(brandSvg.includes(brandMark), `Missing vector company logo in brand-logos.svg: ${brandMark}`);
   }
-  assert.ok(brandSvg.includes('#1428A0') && brandSvg.includes('#E60012'), 'Brand logos SVG must use authentic full-color brand accents');
+  assert.ok(brandSvg.includes('fill="#FFFFFF"') && !brandSvg.includes('#1428A0'), 'Brand logos SVG must stay crisp B&W/grayscale for thermal/laser printing');
   assert.ok(appJs.includes('/brand-logos.svg'), 'Price tag and PDF renderer must load /brand-logos.svg');
   assert.ok(!appJs.includes("'UNIVERSAL'"), 'Default Brand must never fall back to UNIVERSAL');
 
-  // Extract and execute buildPdfFromJpegs to verify exact PDF MediaBox point dimensions
+  // Extract and execute buildPdfFromJpegs to verify exact 75mm x 116mm PDF MediaBox point dimensions
   const startIdx = appJs.indexOf('function buildPdfFromJpegs(pages)');
   const endIdx = appJs.indexOf('async function downloadTagsPdf');
   const fnCode = appJs.slice(startIdx, endIdx);
@@ -463,12 +463,12 @@ test('Price Tag PDF Dimensions, A4 Layouts, Indian Words & Invoice Design Constr
   vm.runInNewContext(fnCode, ctx);
 
   const singleBlob = ctx.buildPdfFromJpegs([{
-    widthPt: 2.40 * 72,
-    heightPt: 3.34 * 72,
-    images: [{ dataBytes: new Uint8Array([1, 2, 3]), wPx: 720, hPx: 1002, xPt: 0, yPt: 0, wPt: 172.8, hPt: 240.48 }]
+    widthPt: (75 / 25.4) * 72,
+    heightPt: (116 / 25.4) * 72,
+    images: [{ dataBytes: new Uint8Array([1, 2, 3]), wPx: 886, hPx: 1370, xPt: 0, yPt: 0, wPt: 212.60, hPt: 328.82 }]
   }]);
   const singlePdfText = await singleBlob.text();
-  assert.ok(singlePdfText.includes('/MediaBox [0 0 172.80 240.48]'), 'Single tag PDF must be 2.40 x 3.34 in');
+  assert.ok(singlePdfText.includes('/MediaBox [0 0 212.60 328.82]'), 'Single tag PDF must be 75mm x 116mm (212.60pt x 328.82pt)');
 
   const a4Blob = ctx.buildPdfFromJpegs([{
     widthPt: 595.28,
@@ -511,26 +511,26 @@ test('Price Tag PDF Dimensions, A4 Layouts, Indian Words & Invoice Design Constr
 
   const emptyTagHtml = tagCtx.buildTagHtml({ name: 'Test Product', brand: '', mrp: 20000, store_price: 0, offer_price: 0 });
   assert.ok(emptyTagHtml.includes('/logo.png') && emptyTagHtml.includes('/brand-logos.svg'), 'Price tag must include shop logo and vector brand logos SVG');
-  assert.ok(emptyTagHtml.includes('slip-crown-bar') && emptyTagHtml.includes('slip-inner-frame') && emptyTagHtml.includes('slip-tag-outline-svg'), 'Price tag must include showroom crown bar, inner frame, and stitched special price tag SVG');
+  assert.ok(emptyTagHtml.includes('slip-inner-frame') && emptyTagHtml.includes('slip-price-box') && emptyTagHtml.includes('slip-tag-icon'), 'Price tag must include black rectangular frame and dark charcoal footer white price box with icon');
   assert.ok(!emptyTagHtml.includes('₹0'), 'Empty prices must never display ₹0');
   assert.ok(!emptyTagHtml.includes('SAVE'), 'SAVE pill must not render when offer_price is 0');
   for (const rowLabel of ['Company', 'Model', 'M.R.P', 'Our Price', 'Free Offer', 'Key Features']) {
     assert.ok(emptyTagHtml.includes(rowLabel), `Shop-fill row ${rowLabel} must stay neatly formatted in preview`);
   }
   assert.ok(emptyTagHtml.includes('has-strike'), 'MRP > 0 must keep strikethrough');
-  assert.ok(emptyTagHtml.includes('Brand / Company'), 'Empty brand must show subtle placeholder without hardcoding UNIVERSAL');
   const fullTagHtml = tagCtx.buildTagHtml({
-    product_code: 'SAM-99',
-    brand: 'Duroflex',
-    name: 'Mist Memory Foam',
-    mrp: 24000,
-    store_price: 11000,
-    offer_price: 9850,
-    free_offer: '2 Pillows',
-    warranty: '10 Years Warranty'
+    product_code: 'SAM-43D4098',
+    brand: 'SAMSUNG',
+    name: 'Samsung 43" inch TV',
+    model: 'UA43D4098',
+    mrp: 48000,
+    store_price: 46000,
+    offer_price: 44000,
+    free_offer: '',
+    warranty: '3 Years Warranty'
   }, '', { showSku: true });
-  assert.ok(fullTagHtml.includes('slip-barcode-bars') && fullTagHtml.includes('SAM-99'));
-  assert.ok(fullTagHtml.includes('slip-brand-pill') && fullTagHtml.includes('slip-offer-pill') && fullTagHtml.includes('59% OFF'));
+  assert.ok(fullTagHtml.includes('slip-barcode-bars') && fullTagHtml.includes('SAM-43D4098'));
+  assert.ok(fullTagHtml.includes('SAMSUNG') && fullTagHtml.includes('UA43D4098') && fullTagHtml.includes('8% OFF') && fullTagHtml.includes('₹44,000/-'));
 
   // Verify CSV quoted-field parsing
   const csvFnStart = appJs.indexOf('function parseCsvRow(line)');

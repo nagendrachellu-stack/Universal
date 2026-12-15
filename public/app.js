@@ -1464,7 +1464,6 @@ function buildTagHtml(p, idAttr = '', override = {}) {
 
   return `
     <div ${idPart} class="price-tag tpl-showroom-slip">
-      <div class="slip-crown-bar"></div>
       <div class="slip-inner-frame">
         ${(d.showLogo || d.showBrands) ? `
           <div class="slip-top-header">
@@ -1477,12 +1476,10 @@ function buildTagHtml(p, idAttr = '', override = {}) {
           <div class="slip-kv-row">
             <span class="slip-kv-lbl">Company</span>
             <span class="slip-kv-col">:</span>
-            <div class="slip-kv-val${!d.brand ? ' is-placeholder' : ''}${alignCls}">
-              ${d.brand ? `<span class="slip-brand-pill">${escapeHtml(d.brand)}</span>` : 'Brand / Company'}
-            </div>
+            <span class="slip-kv-val ${d.brand ? 'is-brand' : 'is-placeholder'}${alignCls}">${d.brand ? escapeHtml(d.brand) : '—'}</span>
           </div>
 
-          <div class="slip-kv-row is-shaded">
+          <div class="slip-kv-row">
             <span class="slip-kv-lbl">Model</span>
             <span class="slip-kv-col">:</span>
             <div class="slip-kv-val is-model${d.isPlaceholder ? ' is-placeholder' : ''}${alignCls}" style="font-size:${d.titlePt}pt;">
@@ -1501,7 +1498,7 @@ function buildTagHtml(p, idAttr = '', override = {}) {
           ` : ''}
 
           ${d.showOurPrice ? `
-            <div class="slip-kv-row is-shaded">
+            <div class="slip-kv-row">
               <span class="slip-kv-lbl">Our Price</span>
               <span class="slip-kv-col">:</span>
               <span class="slip-kv-val ${hasOur ? 'is-our-price' : 'is-placeholder'}${alignCls}">${hasOur ? escapeHtml(d.ourText) : '—'}</span>
@@ -1512,21 +1509,19 @@ function buildTagHtml(p, idAttr = '', override = {}) {
             <div class="slip-kv-row">
               <span class="slip-kv-lbl">Free Offer</span>
               <span class="slip-kv-col">:</span>
-              <div class="slip-kv-val${!d.freeOffer ? ' is-placeholder' : ''}${alignCls}">
-                ${d.freeOffer ? `<span class="slip-offer-pill">${escapeHtml(d.freeOffer)}</span>` : '—'}
-              </div>
+              <span class="slip-kv-val${!d.freeOffer ? ' is-placeholder' : ''}${alignCls}">${d.freeOffer ? escapeHtml(d.freeOffer) : '—'}</span>
             </div>
           ` : ''}
 
           ${d.showFeatures ? `
-            <div class="slip-kv-row is-shaded no-border">
+            <div class="slip-kv-row no-border">
               <span class="slip-kv-lbl">Key Features</span>
               <span class="slip-kv-col">:</span>
               <div class="slip-kv-val${alignCls}">
                 <div class="slip-feat-lines">
                   ${d.features.length
-                    ? d.features.slice(0, 4).map(line => `<div class="slip-feat-item"><span class="slip-feat-dot">&bull;</span>${escapeHtml(line)}</div>`).join('')
-                    : '<div class="slip-feat-item is-placeholder"><span class="slip-feat-dot">&bull;</span>Warranty / Key specs</div>'}
+                    ? d.features.slice(0, 4).map(line => `<div class="slip-feat-item">&bull; ${escapeHtml(line)}</div>`).join('')
+                    : '<div class="slip-feat-item is-placeholder">&bull; —</div>'}
                 </div>
               </div>
             </div>
@@ -1536,16 +1531,14 @@ function buildTagHtml(p, idAttr = '', override = {}) {
         <div class="slip-special-footer">
           <div class="slip-sp-left">
             <span class="slip-sp-label">Special Price :</span>
-            ${d.savings > 0 ? `<span class="slip-sp-save">SAVE ${escapeHtml(formatINR(d.savings))}${d.pctOff > 0 ? ` • ${d.pctOff}% OFF` : ''}</span>` : ''}
+            ${d.savings > 0 ? `<span class="slip-sp-save">SAVE ${escapeHtml(formatINR(d.savings))}${d.pctOff > 0 ? ` &bull; ${d.pctOff}% OFF` : ''}</span>` : ''}
           </div>
-          <div class="slip-tag-ribbon-wrap">
-            <svg class="slip-tag-outline-svg" viewBox="0 0 180 46" fill="none" aria-hidden="true">
-              <path d="M24 23 C4 3, 2 18, 22 25" stroke="#FDE68A" stroke-width="1.6" fill="none" />
-              <polygon points="36,4 176,4 176,42 36,42 20,23" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.6" />
-              <polygon points="38,7.5 172.5,7.5 172.5,38.5 38,38.5 25,23" fill="none" stroke="#172554" stroke-width="1.1" stroke-dasharray="3.2 2.2" />
-              <circle cx="31" cy="23" r="2.3" fill="#172554" stroke="#F59E0B" stroke-width="1.2" />
+          <div class="slip-price-box">
+            <svg class="slip-tag-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+              <line x1="7" y1="7" x2="7.01" y2="7"/>
             </svg>
-            <span class="slip-tag-price${d.offer <= 0 ? ' is-empty' : ''}${isCompactSpecial ? ' compact' : ''}">${d.offer > 0 ? escapeHtml(d.specialText) : '—'}</span>
+            <span class="slip-box-price${d.offer <= 0 ? ' is-empty' : ''}${isCompactSpecial ? ' compact' : ''}">${d.offer > 0 ? escapeHtml(d.specialText) : '—'}</span>
           </div>
         </div>
       </div>
@@ -1568,13 +1561,13 @@ async function printTags(products, mode = 'single', override = {}, batchItemsPay
 
   if (mode === 'single') {
     document.body.classList.add('print-single');
-    styleEl.textContent = '@page { size: 2.40in 3.34in; margin: 0; }';
+    styleEl.textContent = '@page { size: 75mm 116mm; margin: 0; }';
     printArea.innerHTML = buildTagHtml(products[0], '', override);
   } else {
     const pageOrient = orient.startsWith('landscape') ? 'landscape' : 'portrait';
     const isFour = orient.startsWith('portrait-4') || orient === 'landscape-4';
     document.body.classList.add('print-a4', `orient-${orient}`, `cut-${cut}`);
-    styleEl.textContent = `@page { size: A4 ${pageOrient}; margin: ${isFour ? '0' : '0.2in'}; }`;
+    styleEl.textContent = `@page { size: A4 ${pageOrient}; margin: ${isFour ? '0' : '4mm'}; }`;
     printArea.innerHTML = `<div class="print-a4-grid">${products.map(p => buildTagHtml(p, '', override)).join('')}</div>`;
   }
 
@@ -1584,7 +1577,7 @@ async function printTags(products, mode = 'single', override = {}, batchItemsPay
     body: JSON.stringify({
       batch_name: recordItems.length === 1 && products.length === 1 ? products[0].name : `Bulk A4 (${products.length} tags)`,
       action_type: mode === 'single' ? 'Print Single Tag' : 'Bulk A4 Print',
-      sheet_layout: mode === 'single' ? '2.40x3.34' : `A4-${orient}`,
+      sheet_layout: mode === 'single' ? '75x116mm' : `A4-${orient}`,
       template_name: getActiveBatchTemplateName(),
       items: recordItems
     })
@@ -1608,12 +1601,12 @@ document.getElementById('bulkPrintBtn').addEventListener('click', () => {
 
 async function renderTagToCanvas(p, resScale = 1, override = {}) {
   const d = getTagRenderData(p, override);
-  const NAVY = '#172554';
-  const GOLD = '#F59E0B';
-  const BLUE = '#2563EB';
-  const TEAL = '#0F766E';
-  const SLATE = '#475569';
-  const W = 720, H = 1002;
+  const BLACK = '#000000';
+  const DARK = '#111111';
+  const CHARCOAL = '#222222';
+  const GRAY = '#4B5563';
+  const MUTED = '#6B7280';
+  const W = 886, H = 1370; // 75mm x 116mm at 300 DPI (36px = 3mm outer margin)
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(W * resScale);
   canvas.height = Math.round(H * resScale);
@@ -1627,68 +1620,84 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     img.src = src;
   });
 
-  // White card base + clipped Deep Navy & Gold Top Crown Band
+  const toGrayscaleCanvas = (img, dw, dh) => {
+    const tmp = document.createElement('canvas');
+    tmp.width = Math.max(1, Math.round(dw));
+    tmp.height = Math.max(1, Math.round(dh));
+    const tctx = tmp.getContext('2d');
+    tctx.drawImage(img, 0, 0, tmp.width, tmp.height);
+    try {
+      const idata = tctx.getImageData(0, 0, tmp.width, tmp.height);
+      const px = idata.data;
+      for (let i = 0; i < px.length; i += 4) {
+        if (px[i + 3] === 0) continue;
+        let lum = Math.round(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
+        lum = Math.max(0, Math.min(255, Math.round((lum - 128) * 1.25 + 128)));
+        px[i] = px[i + 1] = px[i + 2] = lum;
+      }
+      tctx.putImageData(idata, 0, 0);
+    } catch (_) {
+      // Fallback if pixel read is restricted
+    }
+    return tmp;
+  };
+
+  // Pure white outer background with 3mm margin (36px) around thin black frame
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, W, H);
 
-  ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(3, 3, W - 6, H - 6, 18);
-  ctx.clip();
+  const fL = 36, fT = 36, fR = W - 36, fB = H - 36;
+  const fW = fR - fL;
+  let curY = fT + 22;
 
-  ctx.fillStyle = NAVY;
-  ctx.fillRect(0, 0, W, 20);
-  ctx.fillStyle = GOLD;
-  ctx.fillRect(0, 20, W, 6);
-
-  let curY = 36;
-  const innerPadX = 24;
-  const innerW = W - innerPadX * 2;
-
-  // Shop Logo
+  // Header Section: Shop Logo (grayscale) + 3-row Brand Logos SVG
   if (d.showLogo) {
     const logoImg = await loadImg('/logo.png');
     if (logoImg) {
-      const sc = Math.min(520 / logoImg.width, 86 / logoImg.height);
+      const sc = Math.min(640 / logoImg.width, 118 / logoImg.height);
       const dw = logoImg.width * sc, dh = logoImg.height * sc;
-      ctx.drawImage(logoImg, (W - dw) / 2, curY + Math.max(0, (86 - dh) / 2), dw, dh);
+      const grayLogo = toGrayscaleCanvas(logoImg, dw, dh);
+      ctx.drawImage(grayLogo, (W - dw) / 2, curY + Math.max(0, (118 - dh) / 2), dw, dh);
     }
-    curY += 94;
+    curY += 130;
   }
 
-  // Full-Color Vector Company Logos Strip inside light bordered pill
   if (d.showBrands) {
-    const brandsImg = await loadImg('/brand-logos.svg');
-    const targetW = innerW - 16;
-    const sc = brandsImg ? Math.min(targetW / (brandsImg.width || 680), 132 / (brandsImg.height || 140)) : (targetW / 680);
-    const dw = (brandsImg?.width || 680) * sc;
-    const dh = (brandsImg?.height || 140) * sc;
-    ctx.fillStyle = '#F8FAFC';
-    ctx.strokeStyle = '#DBEAFE';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.roundRect(innerPadX, curY, innerW, dh + 10, 10);
-    ctx.fill();
-    ctx.stroke();
-    if (brandsImg) {
-      ctx.drawImage(brandsImg, (W - dw) / 2, curY + 5, dw, dh);
+    if (d.showLogo) {
+      ctx.strokeStyle = '#D1D5DB';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(fL + 26, curY);
+      ctx.lineTo(fR - 26, curY);
+      ctx.stroke();
+      curY += 14;
     }
-    curY += Math.round(dh) + 20;
+    const brandsImg = await loadImg('/brand-logos.svg');
+    if (brandsImg) {
+      const targetW = fW - 56;
+      const sc = Math.min(targetW / (brandsImg.width || 680), 160 / (brandsImg.height || 140));
+      const dw = (brandsImg.width || 680) * sc;
+      const dh = (brandsImg.height || 140) * sc;
+      ctx.drawImage(brandsImg, (W - dw) / 2, curY, dw, dh);
+      curY += Math.round(dh) + 14;
+    } else {
+      curY += 160;
+    }
   }
 
   if (d.showLogo || d.showBrands) {
-    ctx.strokeStyle = NAVY;
+    ctx.strokeStyle = BLACK;
     ctx.lineWidth = 4.5;
     ctx.beginPath();
-    ctx.moveTo(0, curY);
-    ctx.lineTo(W, curY);
+    ctx.moveTo(fL, curY);
+    ctx.lineTo(fR, curY);
     ctx.stroke();
-    curY += 28;
+    curY += 48;
   } else {
-    curY += 24;
+    curY += 32;
   }
 
-  // Structured Showroom Fill Rows
+  // Product Details Section (Left-aligned specification table)
   const drawWrappedText = (text, x, startY, maxW, lineH, maxLines, alignMode) => {
     const words = String(text).split(/\s+/);
     const out = [];
@@ -1719,291 +1728,226 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     return y;
   };
 
-  const rowX = 24;
-  const rowW = W - 48;
-  const lblX = 36;
-  const colX = 246;
-  const valX = 272;
-  const valW = W - valX - 36;
-  const footTop = 838;
+  const lblX = fL + 30;
+  const colX = fL + 276;
+  const valX = fL + 308;
+  const valW = fR - valX - 28;
+  const footTop = fB - 166;
+
+  const drawRowRule = (y) => {
+    ctx.strokeStyle = '#E5E7EB';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(lblX, y);
+    ctx.lineTo(fR - 30, y);
+    ctx.stroke();
+  };
 
   const drawKvLabel = (lbl, y) => {
     ctx.textAlign = 'left';
-    ctx.fillStyle = SLATE;
-    ctx.font = '700 21px sans-serif';
+    ctx.fillStyle = DARK;
+    ctx.font = '700 28px sans-serif';
     ctx.fillText(lbl, lblX, y);
-    ctx.fillStyle = '#64748B';
     ctx.fillText(':', colX, y);
   };
 
-  const drawRowBg = (topY, h, shaded) => {
-    if (shaded) {
-      ctx.fillStyle = '#F8FAFC';
-      ctx.beginPath();
-      ctx.roundRect(rowX, topY, rowW, h, 8);
-      ctx.fill();
-    }
-    ctx.strokeStyle = '#F1F5F9';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(rowX + 6, topY + h);
-    ctx.lineTo(rowX + rowW - 6, topY + h);
-    ctx.stroke();
-  };
+  // Company
+  drawKvLabel('Company', curY);
+  ctx.textAlign = d.align === 'center' ? 'center' : 'left';
+  ctx.fillStyle = d.brand ? BLACK : MUTED;
+  ctx.font = `${d.brand ? '800' : '600'} 30px sans-serif`;
+  ctx.fillText(d.brand ? d.brand.toUpperCase() : '—', d.align === 'center' ? valX + valW / 2 : valX, curY, valW);
+  curY += 26;
+  drawRowRule(curY);
+  curY += 54;
 
-  // Row 1: Company
-  drawRowBg(curY - 12, 54, false);
-  drawKvLabel('Company', curY + 22);
-  if (d.brand) {
-    ctx.font = '800 22px sans-serif';
-    const bTxt = d.brand.toUpperCase();
-    const bw = Math.min(ctx.measureText(bTxt).width + 28, valW);
-    const bx = d.align === 'center' ? valX + (valW - bw) / 2 : valX;
-    ctx.fillStyle = '#EFF6FF';
-    ctx.strokeStyle = '#BFDBFE';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.roundRect(bx, curY - 4, bw, 36, 8);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = NAVY;
-    ctx.textAlign = 'center';
-    ctx.fillText(bTxt, bx + bw / 2, curY + 21, valW - 20);
-  } else {
-    ctx.fillStyle = '#94A3B8';
-    ctx.font = '600 21px sans-serif';
-    ctx.textAlign = d.align === 'center' ? 'center' : 'left';
-    ctx.fillText('Brand / Company', d.align === 'center' ? valX + valW / 2 : valX, curY + 22);
-  }
-  curY += 62;
-
-  // Row 2: Model
-  const titlePx = Math.round(d.titlePt * 2.7);
+  // Model (+ smaller subtext modelCode below + optional SKU)
+  drawKvLabel('Model', curY);
+  const titlePx = Math.round(d.titlePt * 3.15);
+  ctx.fillStyle = d.isPlaceholder ? MUTED : BLACK;
   ctx.font = `${d.isPlaceholder ? '600' : '800'} ${titlePx}px sans-serif`;
-  const estModelLines = ctx.measureText(d.title).width > valW ? 2 : 1;
-  const modelBlockH = 32 + estModelLines * Math.round(titlePx * 1.2) + (d.modelCode ? 26 : 0) + (d.showSku && d.skuCode ? 30 : 0);
-  drawRowBg(curY - 12, modelBlockH, true);
-  drawKvLabel('Model', curY + 22);
-  ctx.fillStyle = d.isPlaceholder ? '#94A3B8' : '#0F172A';
-  const nextY = drawWrappedText(d.title, valX, curY + 22, valW, Math.round(titlePx * 1.2), 2, d.align);
+  const nextY = drawWrappedText(d.title, valX, curY, valW, Math.round(titlePx * 1.2), 2, d.align);
   let subY = nextY - Math.round(titlePx * 0.25);
 
   if (d.modelCode) {
-    ctx.fillStyle = BLUE;
-    ctx.font = '700 18px sans-serif';
+    ctx.fillStyle = GRAY;
+    ctx.font = '600 25px sans-serif';
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
-    ctx.fillText(d.modelCode, d.align === 'center' ? valX + valW / 2 : valX, subY + 12, valW);
-    subY += 26;
+    ctx.fillText(d.modelCode, d.align === 'center' ? valX + valW / 2 : valX, subY + 14, valW);
+    subY += 34;
   }
   if (d.showSku && d.skuCode) {
     const codeText = d.skuCode;
     const barCount = Math.min(codeText.length * 2, 16);
     let bx = valX;
-    ctx.fillStyle = '#1E293B';
+    ctx.fillStyle = DARK;
     for (let i = 0; i < barCount; i++) {
       const ch = codeText.charCodeAt(i % codeText.length);
-      const bw = ch % 2 === 0 ? 3 : 5;
-      ctx.fillRect(bx, subY + 4, bw, 18);
-      bx += bw + 3;
+      const bw = ch % 2 === 0 ? 4 : 6;
+      ctx.fillRect(bx, subY + 6, bw, 24);
+      bx += bw + 4;
     }
     ctx.textAlign = 'left';
-    ctx.fillStyle = SLATE;
-    ctx.font = '700 15px monospace';
-    ctx.fillText(codeText, bx + 8, subY + 18);
+    ctx.fillStyle = '#374151';
+    ctx.font = '700 20px monospace';
+    ctx.fillText(codeText, bx + 10, subY + 24);
+    subY += 36;
   }
-  curY += modelBlockH + 8;
+  curY = subY + 24;
+  drawRowRule(curY);
+  curY += 54;
 
-  // Row 3: M.R.P
-  if (d.showMrp && curY < footTop - 52) {
-    drawRowBg(curY - 12, 52, false);
-    drawKvLabel('M.R.P', curY + 21);
+  // M.R.P
+  if (d.showMrp && curY < footTop - 60) {
+    drawKvLabel('M.R.P', curY);
     const mx = d.align === 'center' ? valX + valW / 2 : valX;
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
     if (d.mrp > 0) {
-      ctx.fillStyle = '#64748B';
-      ctx.font = '700 24px sans-serif';
-      ctx.fillText(d.mrpText, mx, curY + 21);
+      ctx.fillStyle = '#374151';
+      ctx.font = '700 30px sans-serif';
+      ctx.fillText(d.mrpText, mx, curY);
       const mw = ctx.measureText(d.mrpText).width;
       const sx = d.align === 'center' ? mx - mw / 2 : mx;
-      ctx.strokeStyle = '#DC2626';
-      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = BLACK;
+      ctx.lineWidth = 3.8;
       ctx.beginPath();
-      ctx.moveTo(sx - 4, curY + 13);
-      ctx.lineTo(sx + mw + 4, curY + 13);
+      ctx.moveTo(sx - 4, curY - 9);
+      ctx.lineTo(sx + mw + 4, curY - 9);
       ctx.stroke();
     } else {
-      ctx.fillStyle = '#94A3B8';
-      ctx.font = '600 21px sans-serif';
-      ctx.fillText('—', mx, curY + 21);
+      ctx.fillStyle = MUTED;
+      ctx.font = '600 28px sans-serif';
+      ctx.fillText('—', mx, curY);
     }
-    curY += 58;
+    curY += 26;
+    drawRowRule(curY);
+    curY += 54;
   }
 
-  // Row 4: Our Price
-  if (d.showOurPrice && curY < footTop - 52) {
-    drawRowBg(curY - 12, 52, true);
-    drawKvLabel('Our Price', curY + 21);
+  // Our Price
+  if (d.showOurPrice && curY < footTop - 60) {
+    drawKvLabel('Our Price', curY);
     const ox = d.align === 'center' ? valX + valW / 2 : valX;
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
     if (d.store > 0) {
-      ctx.fillStyle = NAVY;
-      ctx.font = '900 25px sans-serif';
-      ctx.fillText(d.ourText, ox, curY + 21);
+      ctx.fillStyle = BLACK;
+      ctx.font = '800 32px sans-serif';
+      ctx.fillText(d.ourText, ox, curY);
     } else {
-      ctx.fillStyle = '#94A3B8';
-      ctx.font = '600 21px sans-serif';
-      ctx.fillText('—', ox, curY + 21);
+      ctx.fillStyle = MUTED;
+      ctx.font = '600 28px sans-serif';
+      ctx.fillText('—', ox, curY);
     }
-    curY += 58;
+    curY += 26;
+    drawRowRule(curY);
+    curY += 54;
   }
 
-  // Row 5: Free Offer
-  if (d.showFreeOffer && curY < footTop - 52) {
-    drawRowBg(curY - 12, 54, false);
-    drawKvLabel('Free Offer', curY + 21);
-    if (d.freeOffer) {
-      ctx.font = '800 21px sans-serif';
-      const fw = Math.min(ctx.measureText(d.freeOffer).width + 24, valW);
-      const fx = d.align === 'center' ? valX + (valW - fw) / 2 : valX;
-      ctx.fillStyle = '#CCFBF1';
-      ctx.strokeStyle = '#99F6E4';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.roundRect(fx, curY - 4, fw, 36, 8);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = TEAL;
-      ctx.textAlign = 'center';
-      ctx.fillText(d.freeOffer, fx + fw / 2, curY + 21, fw - 16);
-    } else {
-      ctx.fillStyle = '#94A3B8';
-      ctx.font = '600 21px sans-serif';
-      ctx.textAlign = d.align === 'center' ? 'center' : 'left';
-      ctx.fillText('—', d.align === 'center' ? valX + valW / 2 : valX, curY + 21);
-    }
-    curY += 60;
-  }
-
-  // Row 6: Key Features
-  if (d.showFeatures && curY < footTop - 44) {
-    const lines = d.features.length ? d.features.slice(0, 4) : ['Warranty / Key specs'];
-    const isPh = d.features.length === 0;
-    const featH = Math.max(52, Math.min(footTop - curY - 4, 24 + lines.length * 30));
-    ctx.fillStyle = '#F8FAFC';
-    ctx.beginPath();
-    ctx.roundRect(rowX, curY - 12, rowW, featH, 8);
-    ctx.fill();
-
-    drawKvLabel('Key Features', curY + 21);
-    ctx.font = `${isPh ? '600' : '600'} 20px sans-serif`;
+  // Free Offer
+  if (d.showFreeOffer && curY < footTop - 60) {
+    drawKvLabel('Free Offer', curY);
+    const fx = d.align === 'center' ? valX + valW / 2 : valX;
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
-    let fy = curY + 21;
+    if (d.freeOffer) {
+      ctx.fillStyle = DARK;
+      ctx.font = '700 28px sans-serif';
+      curY = drawWrappedText(d.freeOffer, valX, curY, valW, 34, 2, d.align) - 8;
+    } else {
+      ctx.fillStyle = MUTED;
+      ctx.font = '600 28px sans-serif';
+      ctx.fillText('—', fx, curY);
+      curY += 26;
+    }
+    drawRowRule(curY);
+    curY += 54;
+  }
+
+  // Key Features
+  if (d.showFeatures && curY < footTop - 44) {
+    drawKvLabel('Key Features', curY);
+    const lines = d.features.length ? d.features.slice(0, 4) : ['—'];
+    const isPh = d.features.length === 0;
+    ctx.fillStyle = isPh ? MUTED : DARK;
+    ctx.font = '600 28px sans-serif';
+    ctx.textAlign = d.align === 'center' ? 'center' : 'left';
+    const fx = d.align === 'center' ? valX + valW / 2 : valX;
+    let fy = curY;
     for (const item of lines) {
-      if (fy > footTop - 16) break;
-      if (d.align === 'center') {
-        ctx.fillStyle = isPh ? '#94A3B8' : '#1E293B';
-        ctx.fillText(`• ${item}`, valX + valW / 2, fy, valW);
-      } else {
-        ctx.fillStyle = isPh ? '#94A3B8' : BLUE;
-        ctx.fillText('•', valX, fy);
-        ctx.fillStyle = isPh ? '#94A3B8' : '#1E293B';
-        ctx.fillText(item, valX + 18, fy, valW - 18);
-      }
-      fy += 30;
+      if (fy > footTop - 22) break;
+      ctx.fillText(`• ${item}`, fx, fy, valW);
+      fy += 38;
     }
   }
 
-  // Bottom Deep Navy & Gold Showroom Offer Footer
-  ctx.fillStyle = NAVY;
-  ctx.fillRect(0, footTop, W, H - footTop);
-  ctx.fillStyle = GOLD;
-  ctx.fillRect(0, footTop, W, 7.5);
+  // Footer Price Banner: Dark Charcoal Box with White Left Copy & Large White Right Price Box
+  ctx.fillStyle = CHARCOAL;
+  ctx.fillRect(fL, footTop, fW, fB - footTop);
 
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#FEF3C7';
-  ctx.font = '800 22px sans-serif';
-  ctx.fillText('Special Price :', 32, d.savings > 0 ? footTop + 62 : footTop + 88);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 30px sans-serif';
+  ctx.fillText('Special Price :', lblX, d.savings > 0 ? footTop + 58 : footTop + 92);
 
   if (d.savings > 0) {
     const saveText = `SAVE ${formatINR(d.savings)}${d.pctOff > 0 ? ` • ${d.pctOff}% OFF` : ''}`;
-    ctx.font = '900 16px sans-serif';
-    const sw = Math.min(ctx.measureText(saveText).width + 22, 242);
-    ctx.fillStyle = GOLD;
+    ctx.font = '800 21px sans-serif';
+    const sw = Math.min(ctx.measureText(saveText).width + 34, 370);
+    ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
-    ctx.roundRect(32, footTop + 80, sw, 32, 6);
+    ctx.roundRect(lblX, footTop + 82, sw, 42, 21);
     ctx.fill();
-    ctx.fillStyle = '#0F172A';
+    ctx.fillStyle = DARK;
     ctx.textAlign = 'center';
-    ctx.fillText(saveText, 32 + sw / 2, footTop + 102, sw - 12);
+    ctx.fillText(saveText, lblX + sw / 2, footTop + 110, sw - 20);
   }
 
-  // White pointed price tag with Gold outline + Navy dashed inner stitch
-  const tagX = 294, tagY = footTop + 32, tagW = 396, tagH = 102;
-  const sx = tagW / 180, sy = tagH / 46;
-
-  ctx.strokeStyle = '#FDE68A';
-  ctx.lineWidth = 3.4;
-  ctx.beginPath();
-  ctx.moveTo(tagX + 24 * sx, tagY + 23 * sy);
-  ctx.bezierCurveTo(tagX + 4 * sx, tagY + 3 * sy, tagX + 2 * sx, tagY + 18 * sy, tagX + 22 * sx, tagY + 25 * sy);
-  ctx.stroke();
-
+  // Right White Box + Small Price-Tag Icon + Bold Dark Price Text
+  const boxW = 356, boxH = 104;
+  const boxX = fR - 26 - boxW, boxY = footTop + 31;
   ctx.fillStyle = '#FFFFFF';
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 3.6;
   ctx.beginPath();
-  ctx.moveTo(tagX + 36 * sx, tagY + 4 * sy);
-  ctx.lineTo(tagX + 176 * sx, tagY + 4 * sy);
-  ctx.lineTo(tagX + 176 * sx, tagY + 42 * sy);
-  ctx.lineTo(tagX + 36 * sx, tagY + 42 * sy);
-  ctx.lineTo(tagX + 20 * sx, tagY + 23 * sy);
-  ctx.closePath();
+  ctx.roundRect(boxX, boxY, boxW, boxH, 9);
   ctx.fill();
-  ctx.stroke();
 
+  // Small crisp tag icon inside left of white box
   ctx.save();
-  ctx.strokeStyle = NAVY;
-  ctx.lineWidth = 2.4;
-  ctx.setLineDash([7, 5]);
+  ctx.translate(boxX + 20, boxY + 34);
+  ctx.scale(1.5, 1.5);
+  ctx.strokeStyle = DARK;
+  ctx.lineWidth = 2.2;
+  ctx.lineJoin = 'round';
   ctx.beginPath();
-  ctx.moveTo(tagX + 38 * sx, tagY + 7.5 * sy);
-  ctx.lineTo(tagX + 172.5 * sx, tagY + 7.5 * sy);
-  ctx.lineTo(tagX + 172.5 * sx, tagY + 38.5 * sy);
-  ctx.lineTo(tagX + 38 * sx, tagY + 38.5 * sy);
-  ctx.lineTo(tagX + 25 * sx, tagY + 23 * sy);
+  ctx.moveTo(20.6, 13.4);
+  ctx.lineTo(13.4, 20.6);
+  ctx.lineTo(2, 12);
+  ctx.lineTo(2, 2);
+  ctx.lineTo(12, 2);
   ctx.closePath();
   ctx.stroke();
+  ctx.fillStyle = DARK;
+  ctx.beginPath();
+  ctx.arc(7, 7, 1.8, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 
-  ctx.fillStyle = NAVY;
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 2.8;
-  ctx.beginPath();
-  ctx.arc(tagX + 31 * sx, tagY + 23 * sy, 2.3 * sx, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  const maxTagPriceW = (170 - 40) * sx;
-  let spPx = 38;
+  const textAreaX = boxX + 64;
+  const textAreaW = boxX + boxW - textAreaX - 14;
+  let spPx = 44;
   ctx.font = `900 ${spPx}px sans-serif`;
-  while (ctx.measureText(d.specialText).width > maxTagPriceW && spPx > 22) {
+  while (ctx.measureText(d.specialText).width > textAreaW && spPx > 24) {
     spPx -= 2;
     ctx.font = `900 ${spPx}px sans-serif`;
   }
-  ctx.fillStyle = d.offer > 0 ? NAVY : '#94A3B8';
+  ctx.fillStyle = d.offer > 0 ? BLACK : MUTED;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(d.offer > 0 ? d.specialText : '—', tagX + 106 * sx, tagY + 23.5 * sy);
+  ctx.fillText(d.offer > 0 ? d.specialText : '—', textAreaX + textAreaW / 2, boxY + boxH / 2 + 2);
   ctx.textBaseline = 'alphabetic';
 
-  ctx.restore();
-
-  // Outer 1.5px Deep Navy card border
-  ctx.strokeStyle = NAVY;
+  // Thin black rectangular border around entire content area
+  ctx.strokeStyle = BLACK;
   ctx.lineWidth = 4.5;
-  ctx.beginPath();
-  ctx.roundRect(3, 3, W - 6, H - 6, 18);
-  ctx.stroke();
+  ctx.strokeRect(fL, fT, fW, fB - fT);
 
   return canvas;
 }
@@ -2063,7 +2007,7 @@ function buildPdfFromJpegs(pages) {
 }
 
 async function downloadTagsPdf(products, mode = 'single', override = {}, batchItemsPayload = null, { logBatch = true } = {}) {
-  const TW = 2.40 * 72, TH = 3.34 * 72;
+  const TW = (75 / 25.4) * 72, TH = (116 / 25.4) * 72; // 212.60pt x 328.82pt
   const pages = [];
 
   if (mode === 'single') {
@@ -2079,7 +2023,9 @@ async function downloadTagsPdf(products, mode = 'single', override = {}, batchIt
     const cols = isLandscape ? 4 : (orient.startsWith('portrait-4') ? 2 : 3);
     const rowsPerPage = orient.startsWith('portrait-4') ? 2 : (orient === 'landscape-4' ? 1 : (isLandscape ? 2 : 3));
     const perPage = cols * rowsPerPage;
-    const tagScale = orient === 'portrait-4-lg' ? 1.56 : (orient === 'landscape-4' ? 1.14 : 1);
+    const tagScale = orient === 'portrait-4-lg'
+      ? 1.24
+      : (orient === 'landscape-4' ? 0.92 : (orient === 'portrait' ? 0.81 : (orient === 'landscape' ? 0.84 : 1)));
     const drawW = TW * tagScale;
     const drawH = TH * tagScale;
 
@@ -2097,10 +2043,11 @@ async function downloadTagsPdf(products, mode = 'single', override = {}, batchIt
           xPt = col * cellW + (cellW - drawW) / 2;
           yPt = A4H - ((row + 1) * cellH) + (cellH - drawH) / 2;
         } else {
-          const gap = 12;
+          const gap = 10;
           const mx = (A4W - (cols * drawW + (cols - 1) * gap)) / 2;
+          const my = (A4H - (rowsPerPage * drawH + (rowsPerPage - 1) * gap)) / 2;
           xPt = mx + col * (drawW + gap);
-          yPt = A4H - 28 - (row + 1) * drawH - row * gap;
+          yPt = A4H - my - (row + 1) * drawH - row * gap;
         }
         images.push({
           dataBytes: b, wPx: c.width, hPx: c.height,
@@ -2120,7 +2067,7 @@ async function downloadTagsPdf(products, mode = 'single', override = {}, batchIt
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 
   if (logBatch) {
-    const orientVal = mode === 'single' ? '2.40x3.34' : `A4-${document.getElementById('bulkOrientation').value || 'portrait-4-lg'}`;
+    const orientVal = mode === 'single' ? '75x116mm' : `A4-${document.getElementById('bulkOrientation').value || 'portrait-4-lg'}`;
     const recordItems = batchItemsPayload || products.map(p => ({ ...p, qty: Math.max(1, Number(p.qty) || 1) }));
     await api('/api/batches', {
       method: 'POST',
