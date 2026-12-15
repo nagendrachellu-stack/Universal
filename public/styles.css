@@ -845,25 +845,36 @@ body {
   height: 3.34in;
   background: #FFFFFF;
   border: 1.5px solid var(--tag-primary);
-  border-radius: 6px;
+  border-radius: 3px;
   position: relative;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding: 0.08in 0.09in 0.08in;
+  padding: 0.055in;
   color: #0F172A;
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
   flex-shrink: 0;
 }
 
+.slip-inner-frame {
+  border: 1px solid #334155;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.045in 0.065in 0.055in;
+  overflow: hidden;
+  background: #FFFFFF;
+}
+
 .tpl-showroom-slip .slip-top-header {
-  border-bottom: 1.5px solid #172554;
-  padding-bottom: 0.045in;
+  border-bottom: 1.1px solid #334155;
+  padding-bottom: 0.035in;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.03in;
+  gap: 0.025in;
   flex-shrink: 0;
 }
 .slip-logo-bar {
@@ -873,102 +884,51 @@ body {
   align-items: center;
 }
 .slip-shop-logo {
-  max-height: 0.34in;
-  max-width: 1.88in;
+  max-height: 0.27in;
+  max-width: 1.65in;
   width: auto;
   object-fit: contain;
   display: block;
 }
-.slip-brands-strip {
+.slip-brands-img-wrap {
   width: 100%;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-top: 2px;
-  border-top: 1px solid #CBD5E1;
-}
-.brand-row {
-  display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 2px;
-  line-height: 1;
+  justify-content: center;
 }
-.bm {
-  display: inline-flex;
-  align-items: center;
-  gap: 1.5px;
-  font-size: 5.5pt;
-  font-weight: 800;
-  color: #172554;
-  white-space: nowrap;
-  letter-spacing: 0.01em;
-}
-.bm-pill {
-  background: #172554;
-  color: #FFFFFF;
-  padding: 1px 4px;
-  border-radius: 2px;
-  font-size: 5pt;
-  letter-spacing: 0.04em;
-}
-.bm-oval {
-  background: #172554;
-  color: #FFFFFF;
-  padding: 1px 4.5px;
-  border-radius: 999px;
-  font-size: 4.8pt;
-  font-style: italic;
-  letter-spacing: 0.04em;
-}
-.bm-box {
-  border: 1px solid #172554;
-  padding: 0.5px 3px;
-  border-radius: 1.5px;
-  font-size: 4.9pt;
-}
-.bm-italic {
-  font-style: italic;
-  font-family: Georgia, serif;
-  font-size: 6pt;
-}
-.bm-sub {
-  font-size: 4.1pt;
-  font-weight: 700;
-  letter-spacing: 0;
-  color: #334155;
+.slip-brand-logos-img {
+  width: 100%;
+  height: auto;
+  max-height: 0.48in;
+  object-fit: contain;
+  display: block;
 }
 
 .slip-rows-body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  gap: 0.035in;
-  padding: 0.055in 0.02in 0.03in;
+  justify-content: space-evenly;
+  gap: 0.025in;
+  padding: 0.045in 0.02in 0.035in;
   overflow: hidden;
 }
 .slip-kv-row {
   display: grid;
-  grid-template-columns: 0.72in 0.08in 1fr;
+  grid-template-columns: 0.72in 0.10in 1fr;
   align-items: baseline;
   font-size: 8pt;
   line-height: 1.2;
-  padding-bottom: 1.5px;
-  border-bottom: 1px dotted #E2E8F0;
-}
-.slip-kv-row.no-border {
-  border-bottom: none;
 }
 .slip-kv-lbl {
   font-size: 7.4pt;
   font-weight: 700;
-  color: #334155;
+  color: #1E293B;
   white-space: nowrap;
 }
 .slip-kv-col {
   font-weight: 700;
-  color: #475569;
+  color: #334155;
   text-align: center;
 }
 .slip-kv-val {
@@ -997,7 +957,7 @@ body {
   font-weight: 600;
 }
 .slip-model-sub {
-  font-size: 6.4pt;
+  font-size: 6.3pt;
   font-weight: 700;
   color: #475569;
   margin-top: 1px;
@@ -1006,7 +966,7 @@ body {
   color: #64748B;
   text-decoration: line-through;
   text-decoration-color: #172554;
-  text-decoration-thickness: 1.4px;
+  text-decoration-thickness: 1.3px;
 }
 .slip-kv-val.is-offer {
   color: #0F766E;
@@ -1015,7 +975,7 @@ body {
 .slip-feat-lines {
   font-size: 7.1pt;
   font-weight: 600;
-  color: #1E293B;
+  color: #0F172A;
   line-height: 1.24;
   display: flex;
   flex-direction: column;
@@ -1052,18 +1012,17 @@ body {
 }
 
 .slip-special-footer {
-  border-top: 1.5px solid #172554;
-  padding-top: 0.05in;
+  padding-top: 0.03in;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.04in;
+  gap: 0.03in;
   flex-shrink: 0;
 }
 .slip-sp-left {
   display: flex;
   flex-direction: column;
-  line-height: 1.05;
+  line-height: 1.08;
 }
 .slip-sp-label {
   font-size: 7.4pt;
@@ -1072,53 +1031,42 @@ body {
   white-space: nowrap;
 }
 .slip-sp-save {
-  font-size: 6pt;
+  font-size: 5.9pt;
   font-weight: 800;
   color: #0F766E;
-  margin-top: 2px;
+  margin-top: 1.5px;
 }
 .slip-tag-ribbon-wrap {
+  position: relative;
+  width: 1.32in;
+  height: 0.34in;
   display: inline-flex;
   align-items: center;
-  position: relative;
-}
-.slip-tag-string {
-  width: 0.16in;
-  height: 0.24in;
-  margin-right: -3px;
+  justify-content: center;
   flex-shrink: 0;
 }
-.slip-tag-ribbon {
-  background: #172554;
-  color: #FFFFFF;
-  min-width: 1.12in;
-  padding: 0.045in 0.09in 0.045in 0.15in;
-  clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-}
-.slip-tag-ribbon::before {
-  content: "";
+.slip-tag-outline-svg {
   position: absolute;
-  left: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: #FFFFFF;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
 }
 .slip-tag-price {
-  font-size: 12.2pt;
+  position: relative;
+  z-index: 1;
+  padding-left: 0.26in;
+  padding-right: 0.04in;
+  font-size: 11.4pt;
   font-weight: 900;
   letter-spacing: -0.01em;
-  color: #FFFFFF;
+  color: #172554;
   white-space: nowrap;
+  line-height: 1;
 }
 .slip-tag-price.compact {
-  font-size: 10.2pt;
+  font-size: 9.6pt;
 }
 
 /* Toast & Status Badges */

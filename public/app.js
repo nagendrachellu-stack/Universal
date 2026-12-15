@@ -1391,25 +1391,8 @@ function getBarcodePatternHtml(code) {
 
 function getTopBrandsHtml() {
   return `
-    <div class="slip-brands-strip" aria-label="Featured appliance brands">
-      <div class="brand-row">
-        <span class="bm"><svg width="7" height="7" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" fill="#172554"/><path d="M8 4v4h3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="6.2" cy="6.2" r="1" fill="#fff"/></svg>LG</span>
-        <span class="bm bm-oval">SAMSUNG</span>
-        <span class="bm">Whirlpool</span>
-        <span class="bm" style="letter-spacing:0.06em;">IFB</span>
-        <span class="bm bm-italic">Godrej</span>
-      </div>
-      <div class="brand-row">
-        <span class="bm">Haier</span>
-        <span class="bm bm-pill">VOLTAS</span>
-        <span class="bm bm-box">&#9733; BLUE STAR</span>
-        <span class="bm bm-box">ONIDA</span>
-      </div>
-      <div class="brand-row">
-        <span class="bm"><svg width="7" height="7" viewBox="0 0 16 16" fill="#172554"><polygon points="8,1 10,5 8,9 6,5"/><polygon points="2,13 6,13 8,9 4,9"/><polygon points="14,13 10,13 8,9 12,9"/></svg>MITSUBISHI <span class="bm-sub">HEAVY IND.</span></span>
-        <span class="bm" style="letter-spacing:0.04em;">DAIKIN</span>
-        <span class="bm">O GENERAL</span>
-      </div>
+    <div class="slip-brands-img-wrap" aria-label="Featured appliance brands">
+      <img src="/brand-logos.svg" alt="LG Samsung Whirlpool IFB Godrej Haier Voltas Blue Star Onida Mitsubishi Daikin O General" class="slip-brand-logos-img" />
     </div>
   `;
 }
@@ -1481,79 +1464,82 @@ function buildTagHtml(p, idAttr = '', override = {}) {
 
   return `
     <div ${idPart} class="price-tag tpl-showroom-slip">
-      ${(d.showLogo || d.showBrands) ? `
-        <div class="slip-top-header">
-          ${d.showLogo ? '<div class="slip-logo-bar"><img src="/logo.png" alt="Universal Electronics &amp; Furniture" class="slip-shop-logo" /></div>' : ''}
-          ${d.showBrands ? getTopBrandsHtml() : ''}
-        </div>
-      ` : ''}
-
-      <div class="slip-rows-body">
-        ${d.brand ? `
-          <div class="slip-kv-row">
-            <span class="slip-kv-lbl">Company</span>
-            <span class="slip-kv-col">:</span>
-            <span class="slip-kv-val is-brand${alignCls}">${escapeHtml(d.brand)}</span>
+      <div class="slip-inner-frame">
+        ${(d.showLogo || d.showBrands) ? `
+          <div class="slip-top-header">
+            ${d.showLogo ? '<div class="slip-logo-bar"><img src="/logo.png" alt="Universal Electronics &amp; Furniture" class="slip-shop-logo" /></div>' : ''}
+            ${d.showBrands ? getTopBrandsHtml() : ''}
           </div>
         ` : ''}
 
-        <div class="slip-kv-row">
-          <span class="slip-kv-lbl">Model</span>
-          <span class="slip-kv-col">:</span>
-          <div class="slip-kv-val is-model${d.isPlaceholder ? ' is-placeholder' : ''}${alignCls}" style="font-size:${d.titlePt}pt;">
-            ${escapeHtml(d.title)}
-            ${d.modelCode ? `<div class="slip-model-sub">${escapeHtml(d.modelCode)}</div>` : ''}
-            ${d.showSku && d.skuCode ? getBarcodePatternHtml(d.skuCode) : ''}
-          </div>
-        </div>
+        <div class="slip-rows-body">
+          ${d.brand ? `
+            <div class="slip-kv-row">
+              <span class="slip-kv-lbl">Company</span>
+              <span class="slip-kv-col">:</span>
+              <span class="slip-kv-val is-brand${alignCls}">${escapeHtml(d.brand)}</span>
+            </div>
+          ` : ''}
 
-        ${hasMrp ? `
           <div class="slip-kv-row">
-            <span class="slip-kv-lbl">M.R.P</span>
+            <span class="slip-kv-lbl">Model</span>
             <span class="slip-kv-col">:</span>
-            <span class="slip-kv-val has-strike${alignCls}">${escapeHtml(d.mrpText)}</span>
-          </div>
-        ` : ''}
-
-        ${hasOur ? `
-          <div class="slip-kv-row">
-            <span class="slip-kv-lbl">Our Price</span>
-            <span class="slip-kv-col">:</span>
-            <span class="slip-kv-val${alignCls}">${escapeHtml(d.ourText)}</span>
-          </div>
-        ` : ''}
-
-        ${d.freeOffer ? `
-          <div class="slip-kv-row">
-            <span class="slip-kv-lbl">Free Offer</span>
-            <span class="slip-kv-col">:</span>
-            <span class="slip-kv-val is-offer${alignCls}">${escapeHtml(d.freeOffer)}</span>
-          </div>
-        ` : ''}
-
-        ${d.features.length ? `
-          <div class="slip-kv-row no-border">
-            <span class="slip-kv-lbl">Key Features</span>
-            <span class="slip-kv-col">:</span>
-            <div class="slip-kv-val${alignCls}">
-              <div class="slip-feat-lines">
-                ${d.features.slice(0, 4).map(line => `<div class="slip-feat-item">&bull; ${escapeHtml(line)}</div>`).join('')}
-              </div>
+            <div class="slip-kv-val is-model${d.isPlaceholder ? ' is-placeholder' : ''}${alignCls}" style="font-size:${d.titlePt}pt;">
+              ${escapeHtml(d.title)}
+              ${d.modelCode ? `<div class="slip-model-sub">${escapeHtml(d.modelCode)}</div>` : ''}
+              ${d.showSku && d.skuCode ? getBarcodePatternHtml(d.skuCode) : ''}
             </div>
           </div>
-        ` : ''}
-      </div>
 
-      <div class="slip-special-footer">
-        <div class="slip-sp-left">
-          <span class="slip-sp-label">Special Price :</span>
-          ${d.savings > 0 ? `<span class="slip-sp-save">SAVE ${escapeHtml(formatINR(d.savings))}${d.pctOff > 0 ? ` (${d.pctOff}% OFF)` : ''}</span>` : ''}
+          ${hasMrp ? `
+            <div class="slip-kv-row">
+              <span class="slip-kv-lbl">M.R.P</span>
+              <span class="slip-kv-col">:</span>
+              <span class="slip-kv-val has-strike${alignCls}">${escapeHtml(d.mrpText)}</span>
+            </div>
+          ` : ''}
+
+          ${hasOur ? `
+            <div class="slip-kv-row">
+              <span class="slip-kv-lbl">Our Price</span>
+              <span class="slip-kv-col">:</span>
+              <span class="slip-kv-val${alignCls}">${escapeHtml(d.ourText)}</span>
+            </div>
+          ` : ''}
+
+          ${d.freeOffer ? `
+            <div class="slip-kv-row">
+              <span class="slip-kv-lbl">Free Offer</span>
+              <span class="slip-kv-col">:</span>
+              <span class="slip-kv-val is-offer${alignCls}">${escapeHtml(d.freeOffer)}</span>
+            </div>
+          ` : ''}
+
+          ${d.features.length ? `
+            <div class="slip-kv-row">
+              <span class="slip-kv-lbl">Key Features</span>
+              <span class="slip-kv-col">:</span>
+              <div class="slip-kv-val${alignCls}">
+                <div class="slip-feat-lines">
+                  ${d.features.slice(0, 4).map(line => `<div class="slip-feat-item">&bull; ${escapeHtml(line)}</div>`).join('')}
+                </div>
+              </div>
+            </div>
+          ` : ''}
         </div>
-        <div class="slip-tag-ribbon-wrap">
-          <svg class="slip-tag-string" viewBox="0 0 24 32" fill="none" aria-hidden="true">
-            <path d="M18 16 C4 4, 2 14, 16 17" stroke="#172554" stroke-width="1.4" fill="none"/>
-          </svg>
-          <div class="slip-tag-ribbon">
+
+        <div class="slip-special-footer">
+          <div class="slip-sp-left">
+            <span class="slip-sp-label">Special Price :</span>
+            ${d.savings > 0 ? `<span class="slip-sp-save">SAVE ${escapeHtml(formatINR(d.savings))}${d.pctOff > 0 ? ` (${d.pctOff}% OFF)` : ''}</span>` : ''}
+          </div>
+          <div class="slip-tag-ribbon-wrap">
+            <svg class="slip-tag-outline-svg" viewBox="0 0 180 46" fill="none" aria-hidden="true">
+              <path d="M24 23 C4 3, 2 18, 22 25" stroke="#172554" stroke-width="1.4" fill="none" />
+              <polygon points="36,4 176,4 176,42 36,42 20,23" fill="#FFFFFF" stroke="#172554" stroke-width="1.6" />
+              <polygon points="38,7.5 172.5,7.5 172.5,38.5 38,38.5 25,23" fill="none" stroke="#172554" stroke-width="1.1" stroke-dasharray="3.2 2.2" />
+              <circle cx="31" cy="23" r="2.2" fill="#FFFFFF" stroke="#172554" stroke-width="1.3" />
+            </svg>
             <span class="slip-tag-price${isCompactSpecial ? ' compact' : ''}">${d.offer > 0 ? escapeHtml(d.specialText) : '—'}</span>
           </div>
         </div>
@@ -1618,6 +1604,7 @@ document.getElementById('bulkPrintBtn').addEventListener('click', () => {
 async function renderTagToCanvas(p, resScale = 1, override = {}) {
   const d = getTagRenderData(p, override);
   const NAVY = '#172554';
+  const SLATE = '#334155';
   const W = 720, H = 1002;
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(W * resScale);
@@ -1625,129 +1612,68 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
   const ctx = canvas.getContext('2d');
   if (resScale !== 1) ctx.scale(resScale, resScale);
 
-  // White card & 1.5px Deep Navy border
+  const loadImg = (src) => new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+
+  // White card + outer 1.5px Deep Navy border + inner slip rectangular frame
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = NAVY;
   ctx.lineWidth = 4.5;
   ctx.beginPath();
-  ctx.roundRect(4, 4, W - 8, H - 8, 18);
+  ctx.roundRect(3, 3, W - 6, H - 6, 9);
   ctx.stroke();
 
-  let curY = 20;
+  ctx.strokeStyle = SLATE;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(16, 16, W - 32, H - 32);
+
+  let curY = 28;
+  const innerPadX = 36;
+  const innerW = W - innerPadX * 2;
 
   // Shop Logo
   if (d.showLogo) {
-    await new Promise(resolve => {
-      const img = new Image();
-      img.onload = () => {
-        const sc = Math.min(540 / img.width, 96 / img.height);
-        const dw = img.width * sc, dh = img.height * sc;
-        ctx.drawImage(img, (W - dw) / 2, curY + Math.max(0, (96 - dh) / 2), dw, dh);
-        resolve();
-      };
-      img.onerror = resolve;
-      img.src = '/logo.png';
-    });
-    curY += 104;
+    const logoImg = await loadImg('/logo.png');
+    if (logoImg) {
+      const sc = Math.min(490 / logoImg.width, 78 / logoImg.height);
+      const dw = logoImg.width * sc, dh = logoImg.height * sc;
+      ctx.drawImage(logoImg, (W - dw) / 2, curY + Math.max(0, (78 - dh) / 2), dw, dh);
+    }
+    curY += 86;
   }
 
-  // Top Brand Logos Strip
+  // Real Vector Company Logos Strip
   if (d.showBrands) {
-    if (d.showLogo) {
-      ctx.strokeStyle = '#CBD5E1';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(26, curY);
-      ctx.lineTo(W - 26, curY);
-      ctx.stroke();
-      curY += 10;
+    const brandsImg = await loadImg('/brand-logos.svg');
+    if (brandsImg) {
+      const sc = Math.min((innerW - 4) / (brandsImg.width || 680), 138 / (brandsImg.height || 138));
+      const dw = (brandsImg.width || 680) * sc;
+      const dh = (brandsImg.height || 138) * sc;
+      ctx.drawImage(brandsImg, (W - dw) / 2, curY, dw, dh);
+      curY += Math.round(dh) + 8;
+    } else {
+      curY += 126;
     }
-
-    ctx.fillStyle = NAVY;
-    ctx.textBaseline = 'middle';
-
-    // Row 1: LG, SAMSUNG, Whirlpool, IFB, Godrej
-    const r1Y = curY + 14;
-    ctx.beginPath();
-    ctx.arc(42, r1Y, 10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.textAlign = 'left';
-    ctx.fillStyle = NAVY;
-    ctx.font = '800 18px sans-serif';
-    ctx.fillText('LG', 58, r1Y);
-
-    ctx.fillStyle = NAVY;
-    ctx.beginPath();
-    ctx.ellipse(170, r1Y, 54, 14, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.textAlign = 'center';
-    ctx.font = 'italic 800 14px sans-serif';
-    ctx.fillText('SAMSUNG', 170, r1Y + 1);
-
-    ctx.fillStyle = NAVY;
-    ctx.font = '800 18px sans-serif';
-    ctx.fillText('Whirlpool', 310, r1Y);
-    ctx.font = '900 19px sans-serif';
-    ctx.fillText('IFB', 440, r1Y);
-    ctx.font = 'italic 700 20px Georgia, serif';
-    ctx.fillText('Godrej', 610, r1Y);
-
-    // Row 2: Haier, VOLTAS, BLUE STAR, ONIDA
-    const r2Y = curY + 48;
-    ctx.textAlign = 'left';
-    ctx.font = '800 19px sans-serif';
-    ctx.fillText('Haier', 32, r2Y);
-
-    ctx.fillStyle = NAVY;
-    ctx.beginPath();
-    ctx.roundRect(140, r2Y - 12, 92, 24, 5);
-    ctx.fill();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.textAlign = 'center';
-    ctx.font = '800 14px sans-serif';
-    ctx.fillText('VOLTAS', 186, r2Y + 1);
-
-    ctx.strokeStyle = NAVY;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(272, r2Y - 12, 160, 24);
-    ctx.fillStyle = NAVY;
-    ctx.font = '800 14px sans-serif';
-    ctx.fillText('★ BLUE STAR', 352, r2Y + 1);
-
-    ctx.strokeRect(520, r2Y - 12, 164, 24);
-    ctx.fillText('ONIDA', 602, r2Y + 1);
-
-    // Row 3: MITSUBISHI, DAIKIN, O GENERAL
-    const r3Y = curY + 82;
-    ctx.textAlign = 'left';
-    ctx.fillStyle = NAVY;
-    ctx.font = '800 16px sans-serif';
-    ctx.fillText('▲ MITSUBISHI', 30, r3Y);
-    ctx.textAlign = 'center';
-    ctx.font = '800 18px sans-serif';
-    ctx.fillText('DAIKIN', 380, r3Y);
-    ctx.textAlign = 'right';
-    ctx.fillText('O GENERAL', W - 30, r3Y);
-    ctx.textBaseline = 'alphabetic';
-
-    curY += 104;
   }
 
   if (d.showLogo || d.showBrands) {
-    ctx.strokeStyle = NAVY;
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = SLATE;
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.moveTo(26, curY);
-    ctx.lineTo(W - 26, curY);
+    ctx.moveTo(28, curY);
+    ctx.lineTo(W - 28, curY);
     ctx.stroke();
-    curY += 32;
+    curY += 42;
   } else {
-    curY += 20;
+    curY += 28;
   }
 
-  // Key-Value Showroom Slip Rows
+  // Key-Value Showroom Slip Rows (clean spacing, no dotted clutter)
   const drawWrappedText = (text, x, startY, maxW, lineH, maxLines, alignMode) => {
     const words = String(text).split(/\s+/);
     const out = [];
@@ -1778,29 +1704,18 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     return y;
   };
 
-  const lblX = 32;
-  const colX = 246;
-  const valX = 272;
-  const valW = W - valX - 30;
-  const footTop = 842;
-
-  const drawRowDivider = (y) => {
-    ctx.strokeStyle = '#E2E8F0';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath();
-    ctx.moveTo(30, y);
-    ctx.lineTo(W - 30, y);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  };
+  const lblX = 40;
+  const colX = 256;
+  const valX = 284;
+  const valW = W - valX - 40;
+  const footTop = 854;
 
   const drawKvLabel = (lbl, y) => {
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#334155';
+    ctx.fillStyle = '#1E293B';
     ctx.font = '700 22px sans-serif';
     ctx.fillText(lbl, lblX, y);
-    ctx.fillStyle = '#475569';
+    ctx.fillStyle = SLATE;
     ctx.fillText(':', colX, y);
   };
 
@@ -1809,9 +1724,7 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     ctx.fillStyle = NAVY;
     ctx.font = '800 24px sans-serif';
     drawWrappedText(d.brand.toUpperCase(), valX, curY, valW, 30, 1, d.align);
-    curY += 16;
-    drawRowDivider(curY);
-    curY += 36;
+    curY += 54;
   }
 
   // Model / Product Name
@@ -1842,14 +1755,12 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
       bx += bw + 3;
     }
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#334155';
+    ctx.fillStyle = SLATE;
     ctx.font = '700 16px monospace';
     ctx.fillText(codeText, bx + 8, curY + 20);
     curY += 28;
   }
-  curY += 14;
-  drawRowDivider(curY);
-  curY += 36;
+  curY += 50;
 
   if (d.showMrp && d.mrp > 0 && curY < footTop - 50) {
     drawKvLabel('M.R.P', curY);
@@ -1866,9 +1777,7 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     ctx.moveTo(sx - 4, curY - 8);
     ctx.lineTo(sx + mw + 4, curY - 8);
     ctx.stroke();
-    curY += 16;
-    drawRowDivider(curY);
-    curY += 36;
+    curY += 54;
   }
 
   if (d.showOurPrice && d.store > 0 && curY < footTop - 50) {
@@ -1877,9 +1786,7 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     ctx.font = '800 26px sans-serif';
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
     ctx.fillText(d.ourText, d.align === 'center' ? valX + valW / 2 : valX, curY);
-    curY += 16;
-    drawRowDivider(curY);
-    curY += 36;
+    curY += 54;
   }
 
   if (d.freeOffer && curY < footTop - 50) {
@@ -1887,79 +1794,94 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     ctx.fillStyle = '#0F766E';
     ctx.font = '800 22px sans-serif';
     const nextFy = drawWrappedText(d.freeOffer, valX, curY, valW, 28, 2, d.align);
-    curY = nextFy - 12;
-    drawRowDivider(curY);
-    curY += 36;
+    curY = nextFy + 24;
   }
 
   if (d.features.length && curY < footTop - 40) {
     drawKvLabel('Key Features', curY);
-    ctx.fillStyle = '#1E293B';
+    ctx.fillStyle = '#0F172A';
     ctx.font = '600 21px sans-serif';
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
     const fx = d.align === 'center' ? valX + valW / 2 : valX;
     for (const item of d.features.slice(0, 4)) {
-      if (curY > footTop - 26) break;
+      if (curY > footTop - 22) break;
       ctx.fillText(`• ${item}`, fx, curY, valW);
-      curY += 31;
+      curY += 32;
     }
   }
 
-  // Bottom Special Price + Luggage Tag Ribbon
-  ctx.strokeStyle = NAVY;
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(26, footTop);
-  ctx.lineTo(W - 26, footTop);
-  ctx.stroke();
-
+  // Bottom Special Price + Stitched Outlined Luggage-Tag Shape
   ctx.textAlign = 'left';
   ctx.fillStyle = NAVY;
   ctx.font = '800 24px sans-serif';
-  ctx.fillText('Special Price :', 32, footTop + 56);
+  ctx.fillText('Special Price :', 40, footTop + 56);
 
   if (d.savings > 0) {
     ctx.fillStyle = '#0F766E';
     ctx.font = '800 18px sans-serif';
-    ctx.fillText(`SAVE ${formatINR(d.savings)}${d.pctOff > 0 ? ` (${d.pctOff}% OFF)` : ''}`, 32, footTop + 92);
+    ctx.fillText(`SAVE ${formatINR(d.savings)}${d.pctOff > 0 ? ` (${d.pctOff}% OFF)` : ''}`, 40, footTop + 90);
   }
 
-  // Pointed left tag shape + eyelet + delicate string
-  const tagX = 338, tagY = footTop + 26, tagW = 352, tagH = 84;
+  const tagX = 290, tagY = footTop + 14, tagW = 396, tagH = 102;
+  const sx = tagW / 180, sy = tagH / 46;
+
+  // Hanging string loop
+  ctx.strokeStyle = NAVY;
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.moveTo(tagX + 24 * sx, tagY + 23 * sy);
+  ctx.bezierCurveTo(tagX + 4 * sx, tagY + 3 * sy, tagX + 2 * sx, tagY + 18 * sy, tagX + 22 * sx, tagY + 25 * sy);
+  ctx.stroke();
+
+  // Outer outlined pointed tag
+  ctx.fillStyle = '#FFFFFF';
+  ctx.strokeStyle = NAVY;
+  ctx.lineWidth = 3.6;
+  ctx.beginPath();
+  ctx.moveTo(tagX + 36 * sx, tagY + 4 * sy);
+  ctx.lineTo(tagX + 176 * sx, tagY + 4 * sy);
+  ctx.lineTo(tagX + 176 * sx, tagY + 42 * sy);
+  ctx.lineTo(tagX + 36 * sx, tagY + 42 * sy);
+  ctx.lineTo(tagX + 20 * sx, tagY + 23 * sy);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Inner dashed stitch line
+  ctx.save();
+  ctx.strokeStyle = NAVY;
+  ctx.lineWidth = 2.4;
+  ctx.setLineDash([7, 5]);
+  ctx.beginPath();
+  ctx.moveTo(tagX + 38 * sx, tagY + 7.5 * sy);
+  ctx.lineTo(tagX + 172.5 * sx, tagY + 7.5 * sy);
+  ctx.lineTo(tagX + 172.5 * sx, tagY + 38.5 * sy);
+  ctx.lineTo(tagX + 38 * sx, tagY + 38.5 * sy);
+  ctx.lineTo(tagX + 25 * sx, tagY + 23 * sy);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+
+  // Eyelet circle
+  ctx.fillStyle = '#FFFFFF';
   ctx.strokeStyle = NAVY;
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(tagX + 20, tagY + tagH / 2);
-  ctx.bezierCurveTo(tagX - 36, tagY - 10, tagX - 42, tagY + 34, tagX + 12, tagY + tagH / 2 + 2);
+  ctx.arc(tagX + 31 * sx, tagY + 23 * sy, 2.2 * sx, 0, Math.PI * 2);
+  ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = NAVY;
-  ctx.beginPath();
-  ctx.moveTo(tagX + 34, tagY);
-  ctx.lineTo(tagX + tagW, tagY);
-  ctx.lineTo(tagX + tagW, tagY + tagH);
-  ctx.lineTo(tagX + 34, tagY + tagH);
-  ctx.lineTo(tagX, tagY + tagH / 2);
-  ctx.closePath();
-  ctx.fill();
-
-  // Eyelet dot
-  ctx.fillStyle = '#FFFFFF';
-  ctx.beginPath();
-  ctx.arc(tagX + 24, tagY + tagH / 2, 7, 0, Math.PI * 2);
-  ctx.fill();
-
-  const maxTagPriceW = tagW - 60;
-  let spPx = 42;
+  const maxTagPriceW = (170 - 40) * sx;
+  let spPx = 38;
   ctx.font = `900 ${spPx}px sans-serif`;
-  while (ctx.measureText(d.specialText).width > maxTagPriceW && spPx > 24) {
+  while (ctx.measureText(d.specialText).width > maxTagPriceW && spPx > 22) {
     spPx -= 2;
     ctx.font = `900 ${spPx}px sans-serif`;
   }
-  ctx.fillStyle = '#FFFFFF';
+  ctx.fillStyle = NAVY;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(d.offer > 0 ? d.specialText : '—', tagX + 40 + (tagW - 46) / 2, tagY + tagH / 2 + 2);
+  ctx.fillText(d.offer > 0 ? d.specialText : '—', tagX + 106 * sx, tagY + 23.5 * sy);
   ctx.textBaseline = 'alphabetic';
 
   return canvas;

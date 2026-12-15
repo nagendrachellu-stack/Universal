@@ -443,12 +443,15 @@ test('Price Tag PDF Dimensions, A4 Layouts, Indian Words & Invoice Design Constr
   assert.ok(stylesCss.includes('border: 1.5px solid var(--tag-primary);'));
   assert.ok(indexHtml.includes('sidebar-logo-img') && !indexHtml.includes('>UEF<'), 'Sidebar must show shop logo instead of UEF badge');
   assert.ok(!indexHtml.includes('data-page="templates"') && !indexHtml.includes('id="page-templates"'), 'Templates UI must be removed');
+  const brandSvg = fs.readFileSync(path.join(ROOT, 'public/brand-logos.svg'), 'utf8');
   for (const layout of ['orient-portrait-4-lg', 'orient-portrait-4', 'orient-landscape-4', 'orient-portrait', 'orient-landscape', 'cut-dashed']) {
     assert.ok(stylesCss.includes(layout), `Missing CSS print rule: ${layout}`);
   }
-  for (const brandMark of ['SAMSUNG', 'Whirlpool', 'VOLTAS', 'BLUE STAR', 'DAIKIN', 'O GENERAL', 'MITSUBISHI']) {
-    assert.ok(appJs.includes(brandMark), `Missing top brand logo mark on tag: ${brandMark}`);
+  assert.ok(stylesCss.includes('.slip-inner-frame') && stylesCss.includes('.slip-tag-outline-svg'), 'Showroom slip inner frame and stitched outline tag styles must exist');
+  for (const brandMark of ['LG', 'SAMSUNG', 'Whirlpool', 'IFB', 'Godrej', 'Haier', 'VOLTAS', 'BLUE STAR', 'ONIDA', 'MITSUBISHI', 'DAIKIN', 'O GENERAL']) {
+    assert.ok(brandSvg.includes(brandMark), `Missing vector company logo in brand-logos.svg: ${brandMark}`);
   }
+  assert.ok(appJs.includes('/brand-logos.svg'), 'Price tag and PDF renderer must load /brand-logos.svg');
   assert.ok(!appJs.includes("'UNIVERSAL'"), 'Default Brand must never fall back to UNIVERSAL');
 
   // Extract and execute buildPdfFromJpegs to verify exact PDF MediaBox point dimensions
@@ -506,8 +509,8 @@ test('Price Tag PDF Dimensions, A4 Layouts, Indian Words & Invoice Design Constr
   vm.runInNewContext(appJs.slice(tplStart, tplEnd), tagCtx);
 
   const emptyTagHtml = tagCtx.buildTagHtml({ name: 'Test Product', brand: '', mrp: 20000, store_price: 0, offer_price: 0 });
-  assert.ok(emptyTagHtml.includes('/logo.png') && emptyTagHtml.includes('SAMSUNG'), 'Price tag must include shop logo and top brand logos strip');
-  assert.ok(emptyTagHtml.includes('slip-tag-ribbon'), 'Price tag must include special price tag ribbon');
+  assert.ok(emptyTagHtml.includes('/logo.png') && emptyTagHtml.includes('/brand-logos.svg'), 'Price tag must include shop logo and vector brand logos SVG');
+  assert.ok(emptyTagHtml.includes('slip-inner-frame') && emptyTagHtml.includes('slip-tag-outline-svg'), 'Price tag must include slip inner frame and stitched special price tag SVG');
   assert.ok(!emptyTagHtml.includes('₹0'), 'Empty prices must never display ₹0');
   assert.ok(!emptyTagHtml.includes('SAVE'), 'SAVE pill must not render when offer_price is 0');
   assert.ok(!emptyTagHtml.includes('Our Price'), 'Empty Our Price row must stay hidden');
