@@ -845,37 +845,45 @@ body {
   height: 3.34in;
   background: #FFFFFF;
   border: 1.5px solid var(--tag-primary);
-  border-radius: 3px;
+  border-radius: 6px;
   position: relative;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding: 0.055in;
+  justify-content: space-between;
+  padding: 0;
   color: #0F172A;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+  flex-shrink: 0;
+}
+
+.slip-crown-bar {
+  height: 0.065in;
+  width: 100%;
+  background: #172554;
+  border-bottom: 2px solid #F59E0B;
   flex-shrink: 0;
 }
 
 .slip-inner-frame {
-  border: 1px solid #334155;
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 0.045in 0.065in 0.055in;
   overflow: hidden;
   background: #FFFFFF;
 }
 
 .tpl-showroom-slip .slip-top-header {
-  border-bottom: 1.1px solid #334155;
-  padding-bottom: 0.035in;
+  padding: 0.045in 0.075in 0.035in;
+  border-bottom: 1.5px solid #172554;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.025in;
+  gap: 0.03in;
   flex-shrink: 0;
+  background: #FFFFFF;
 }
 .slip-logo-bar {
   width: 100%;
@@ -884,14 +892,18 @@ body {
   align-items: center;
 }
 .slip-shop-logo {
-  max-height: 0.27in;
-  max-width: 1.65in;
+  max-height: 0.30in;
+  max-width: 1.78in;
   width: auto;
   object-fit: contain;
   display: block;
 }
 .slip-brands-img-wrap {
   width: 100%;
+  background: #F8FAFC;
+  border: 1px solid #DBEAFE;
+  border-radius: 4px;
+  padding: 2px 3px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -899,36 +911,46 @@ body {
 .slip-brand-logos-img {
   width: 100%;
   height: auto;
-  max-height: 0.48in;
+  max-height: 0.45in;
   object-fit: contain;
   display: block;
 }
 
 .slip-rows-body {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-evenly;
-  gap: 0.025in;
-  padding: 0.045in 0.02in 0.035in;
+  gap: 0.018in;
+  padding: 0.045in 0.08in 0.04in;
   overflow: hidden;
 }
 .slip-kv-row {
   display: grid;
-  grid-template-columns: 0.72in 0.10in 1fr;
+  grid-template-columns: 0.70in 0.09in 1fr;
   align-items: baseline;
-  font-size: 8pt;
-  line-height: 1.2;
+  font-size: 7.8pt;
+  line-height: 1.18;
+  padding: 0.018in 0.04in;
+  border-radius: 3px;
+  border-bottom: 1px solid #F1F5F9;
+}
+.slip-kv-row.is-shaded {
+  background: #F8FAFC;
+}
+.slip-kv-row.no-border {
+  border-bottom: none;
 }
 .slip-kv-lbl {
-  font-size: 7.4pt;
+  font-size: 7.1pt;
   font-weight: 700;
-  color: #1E293B;
+  color: #475569;
   white-space: nowrap;
 }
 .slip-kv-col {
   font-weight: 700;
-  color: #334155;
+  color: #64748B;
   text-align: center;
 }
 .slip-kv-val {
@@ -940,43 +962,67 @@ body {
 .slip-kv-val.align-center {
   text-align: center;
 }
-.slip-kv-val.is-brand {
+.slip-brand-pill {
+  display: inline-block;
+  background: #EFF6FF;
   color: #172554;
+  border: 1px solid #BFDBFE;
+  border-radius: 3px;
+  padding: 0.5px 5px;
+  font-size: 7.2pt;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
 }
 .slip-kv-val.is-model {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  line-height: 1.18;
+  line-height: 1.16;
+  color: #0F172A;
 }
-.slip-kv-val.is-placeholder {
+.slip-kv-val.is-placeholder,
+.slip-feat-item.is-placeholder {
   color: #94A3B8;
   font-weight: 600;
+  font-size: 7pt;
 }
 .slip-model-sub {
-  font-size: 6.3pt;
+  font-size: 6.2pt;
   font-weight: 700;
-  color: #475569;
+  color: #2563EB;
   margin-top: 1px;
 }
 .slip-kv-val.has-strike {
   color: #64748B;
+  font-weight: 700;
   text-decoration: line-through;
-  text-decoration-color: #172554;
+  text-decoration-color: #DC2626;
   text-decoration-thickness: 1.3px;
 }
-.slip-kv-val.is-offer {
+.slip-kv-val.is-our-price {
+  color: #172554;
+  font-size: 8.4pt;
+  font-weight: 900;
+}
+.slip-offer-pill {
+  display: inline-block;
+  background: #CCFBF1;
   color: #0F766E;
-  font-size: 7.5pt;
+  border: 1px solid #99F6E4;
+  border-radius: 3px;
+  padding: 0.5px 5px;
+  font-size: 7pt;
+  font-weight: 800;
+  line-height: 1.25;
 }
 .slip-feat-lines {
-  font-size: 7.1pt;
+  font-size: 6.8pt;
   font-weight: 600;
-  color: #0F172A;
-  line-height: 1.24;
+  color: #1E293B;
+  line-height: 1.22;
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -985,6 +1031,11 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.slip-feat-dot {
+  color: #2563EB;
+  font-weight: 900;
+  margin-right: 2px;
 }
 .slip-sku-row {
   display: flex;
@@ -997,7 +1048,7 @@ body {
   display: inline-flex;
   align-items: stretch;
   gap: 1px;
-  height: 0.10in;
+  height: 0.09in;
 }
 .slip-barcode-bars i {
   display: block;
@@ -1005,36 +1056,46 @@ body {
 }
 .slip-sku-text {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 5.8pt;
+  font-size: 5.6pt;
   font-weight: 700;
   color: #334155;
   letter-spacing: 0.04em;
 }
 
 .slip-special-footer {
-  padding-top: 0.03in;
+  background: #172554;
+  border-top: 2.5px solid #F59E0B;
+  padding: 0.065in 0.08in 0.07in;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.03in;
+  gap: 0.04in;
   flex-shrink: 0;
 }
 .slip-sp-left {
   display: flex;
   flex-direction: column;
-  line-height: 1.08;
+  align-items: flex-start;
+  gap: 2.5px;
+  line-height: 1.05;
 }
 .slip-sp-label {
   font-size: 7.4pt;
   font-weight: 800;
-  color: #172554;
+  color: #FEF3C7;
   white-space: nowrap;
+  letter-spacing: 0.01em;
 }
 .slip-sp-save {
-  font-size: 5.9pt;
-  font-weight: 800;
-  color: #0F766E;
-  margin-top: 1.5px;
+  display: inline-block;
+  background: #F59E0B;
+  color: #0F172A;
+  padding: 1.5px 4.5px;
+  border-radius: 3px;
+  font-size: 5.5pt;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 .slip-tag-ribbon-wrap {
   position: relative;
@@ -1064,6 +1125,10 @@ body {
   color: #172554;
   white-space: nowrap;
   line-height: 1;
+}
+.slip-tag-price.is-empty {
+  color: #94A3B8;
+  font-weight: 700;
 }
 .slip-tag-price.compact {
   font-size: 9.6pt;

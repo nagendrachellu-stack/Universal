@@ -1464,6 +1464,7 @@ function buildTagHtml(p, idAttr = '', override = {}) {
 
   return `
     <div ${idPart} class="price-tag tpl-showroom-slip">
+      <div class="slip-crown-bar"></div>
       <div class="slip-inner-frame">
         ${(d.showLogo || d.showBrands) ? `
           <div class="slip-top-header">
@@ -1473,15 +1474,15 @@ function buildTagHtml(p, idAttr = '', override = {}) {
         ` : ''}
 
         <div class="slip-rows-body">
-          ${d.brand ? `
-            <div class="slip-kv-row">
-              <span class="slip-kv-lbl">Company</span>
-              <span class="slip-kv-col">:</span>
-              <span class="slip-kv-val is-brand${alignCls}">${escapeHtml(d.brand)}</span>
-            </div>
-          ` : ''}
-
           <div class="slip-kv-row">
+            <span class="slip-kv-lbl">Company</span>
+            <span class="slip-kv-col">:</span>
+            <div class="slip-kv-val${!d.brand ? ' is-placeholder' : ''}${alignCls}">
+              ${d.brand ? `<span class="slip-brand-pill">${escapeHtml(d.brand)}</span>` : 'Brand / Company'}
+            </div>
+          </div>
+
+          <div class="slip-kv-row is-shaded">
             <span class="slip-kv-lbl">Model</span>
             <span class="slip-kv-col">:</span>
             <div class="slip-kv-val is-model${d.isPlaceholder ? ' is-placeholder' : ''}${alignCls}" style="font-size:${d.titlePt}pt;">
@@ -1491,37 +1492,41 @@ function buildTagHtml(p, idAttr = '', override = {}) {
             </div>
           </div>
 
-          ${hasMrp ? `
+          ${d.showMrp ? `
             <div class="slip-kv-row">
               <span class="slip-kv-lbl">M.R.P</span>
               <span class="slip-kv-col">:</span>
-              <span class="slip-kv-val has-strike${alignCls}">${escapeHtml(d.mrpText)}</span>
+              <span class="slip-kv-val ${hasMrp ? 'has-strike' : 'is-placeholder'}${alignCls}">${hasMrp ? escapeHtml(d.mrpText) : '—'}</span>
             </div>
           ` : ''}
 
-          ${hasOur ? `
-            <div class="slip-kv-row">
+          ${d.showOurPrice ? `
+            <div class="slip-kv-row is-shaded">
               <span class="slip-kv-lbl">Our Price</span>
               <span class="slip-kv-col">:</span>
-              <span class="slip-kv-val${alignCls}">${escapeHtml(d.ourText)}</span>
+              <span class="slip-kv-val ${hasOur ? 'is-our-price' : 'is-placeholder'}${alignCls}">${hasOur ? escapeHtml(d.ourText) : '—'}</span>
             </div>
           ` : ''}
 
-          ${d.freeOffer ? `
+          ${d.showFreeOffer ? `
             <div class="slip-kv-row">
               <span class="slip-kv-lbl">Free Offer</span>
               <span class="slip-kv-col">:</span>
-              <span class="slip-kv-val is-offer${alignCls}">${escapeHtml(d.freeOffer)}</span>
+              <div class="slip-kv-val${!d.freeOffer ? ' is-placeholder' : ''}${alignCls}">
+                ${d.freeOffer ? `<span class="slip-offer-pill">${escapeHtml(d.freeOffer)}</span>` : '—'}
+              </div>
             </div>
           ` : ''}
 
-          ${d.features.length ? `
-            <div class="slip-kv-row">
+          ${d.showFeatures ? `
+            <div class="slip-kv-row is-shaded no-border">
               <span class="slip-kv-lbl">Key Features</span>
               <span class="slip-kv-col">:</span>
               <div class="slip-kv-val${alignCls}">
                 <div class="slip-feat-lines">
-                  ${d.features.slice(0, 4).map(line => `<div class="slip-feat-item">&bull; ${escapeHtml(line)}</div>`).join('')}
+                  ${d.features.length
+                    ? d.features.slice(0, 4).map(line => `<div class="slip-feat-item"><span class="slip-feat-dot">&bull;</span>${escapeHtml(line)}</div>`).join('')
+                    : '<div class="slip-feat-item is-placeholder"><span class="slip-feat-dot">&bull;</span>Warranty / Key specs</div>'}
                 </div>
               </div>
             </div>
@@ -1531,16 +1536,16 @@ function buildTagHtml(p, idAttr = '', override = {}) {
         <div class="slip-special-footer">
           <div class="slip-sp-left">
             <span class="slip-sp-label">Special Price :</span>
-            ${d.savings > 0 ? `<span class="slip-sp-save">SAVE ${escapeHtml(formatINR(d.savings))}${d.pctOff > 0 ? ` (${d.pctOff}% OFF)` : ''}</span>` : ''}
+            ${d.savings > 0 ? `<span class="slip-sp-save">SAVE ${escapeHtml(formatINR(d.savings))}${d.pctOff > 0 ? ` • ${d.pctOff}% OFF` : ''}</span>` : ''}
           </div>
           <div class="slip-tag-ribbon-wrap">
             <svg class="slip-tag-outline-svg" viewBox="0 0 180 46" fill="none" aria-hidden="true">
-              <path d="M24 23 C4 3, 2 18, 22 25" stroke="#172554" stroke-width="1.4" fill="none" />
-              <polygon points="36,4 176,4 176,42 36,42 20,23" fill="#FFFFFF" stroke="#172554" stroke-width="1.6" />
+              <path d="M24 23 C4 3, 2 18, 22 25" stroke="#FDE68A" stroke-width="1.6" fill="none" />
+              <polygon points="36,4 176,4 176,42 36,42 20,23" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.6" />
               <polygon points="38,7.5 172.5,7.5 172.5,38.5 38,38.5 25,23" fill="none" stroke="#172554" stroke-width="1.1" stroke-dasharray="3.2 2.2" />
-              <circle cx="31" cy="23" r="2.2" fill="#FFFFFF" stroke="#172554" stroke-width="1.3" />
+              <circle cx="31" cy="23" r="2.3" fill="#172554" stroke="#F59E0B" stroke-width="1.2" />
             </svg>
-            <span class="slip-tag-price${isCompactSpecial ? ' compact' : ''}">${d.offer > 0 ? escapeHtml(d.specialText) : '—'}</span>
+            <span class="slip-tag-price${d.offer <= 0 ? ' is-empty' : ''}${isCompactSpecial ? ' compact' : ''}">${d.offer > 0 ? escapeHtml(d.specialText) : '—'}</span>
           </div>
         </div>
       </div>
@@ -1604,7 +1609,10 @@ document.getElementById('bulkPrintBtn').addEventListener('click', () => {
 async function renderTagToCanvas(p, resScale = 1, override = {}) {
   const d = getTagRenderData(p, override);
   const NAVY = '#172554';
-  const SLATE = '#334155';
+  const GOLD = '#F59E0B';
+  const BLUE = '#2563EB';
+  const TEAL = '#0F766E';
+  const SLATE = '#475569';
   const W = 720, H = 1002;
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(W * resScale);
@@ -1619,61 +1627,68 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     img.src = src;
   });
 
-  // White card + outer 1.5px Deep Navy border + inner slip rectangular frame
+  // White card base + clipped Deep Navy & Gold Top Crown Band
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = NAVY;
-  ctx.lineWidth = 4.5;
+
+  ctx.save();
   ctx.beginPath();
-  ctx.roundRect(3, 3, W - 6, H - 6, 9);
-  ctx.stroke();
+  ctx.roundRect(3, 3, W - 6, H - 6, 18);
+  ctx.clip();
 
-  ctx.strokeStyle = SLATE;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(16, 16, W - 32, H - 32);
+  ctx.fillStyle = NAVY;
+  ctx.fillRect(0, 0, W, 20);
+  ctx.fillStyle = GOLD;
+  ctx.fillRect(0, 20, W, 6);
 
-  let curY = 28;
-  const innerPadX = 36;
+  let curY = 36;
+  const innerPadX = 24;
   const innerW = W - innerPadX * 2;
 
   // Shop Logo
   if (d.showLogo) {
     const logoImg = await loadImg('/logo.png');
     if (logoImg) {
-      const sc = Math.min(490 / logoImg.width, 78 / logoImg.height);
+      const sc = Math.min(520 / logoImg.width, 86 / logoImg.height);
       const dw = logoImg.width * sc, dh = logoImg.height * sc;
-      ctx.drawImage(logoImg, (W - dw) / 2, curY + Math.max(0, (78 - dh) / 2), dw, dh);
+      ctx.drawImage(logoImg, (W - dw) / 2, curY + Math.max(0, (86 - dh) / 2), dw, dh);
     }
-    curY += 86;
+    curY += 94;
   }
 
-  // Real Vector Company Logos Strip
+  // Full-Color Vector Company Logos Strip inside light bordered pill
   if (d.showBrands) {
     const brandsImg = await loadImg('/brand-logos.svg');
+    const targetW = innerW - 16;
+    const sc = brandsImg ? Math.min(targetW / (brandsImg.width || 680), 132 / (brandsImg.height || 140)) : (targetW / 680);
+    const dw = (brandsImg?.width || 680) * sc;
+    const dh = (brandsImg?.height || 140) * sc;
+    ctx.fillStyle = '#F8FAFC';
+    ctx.strokeStyle = '#DBEAFE';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(innerPadX, curY, innerW, dh + 10, 10);
+    ctx.fill();
+    ctx.stroke();
     if (brandsImg) {
-      const sc = Math.min((innerW - 4) / (brandsImg.width || 680), 138 / (brandsImg.height || 138));
-      const dw = (brandsImg.width || 680) * sc;
-      const dh = (brandsImg.height || 138) * sc;
-      ctx.drawImage(brandsImg, (W - dw) / 2, curY, dw, dh);
-      curY += Math.round(dh) + 8;
-    } else {
-      curY += 126;
+      ctx.drawImage(brandsImg, (W - dw) / 2, curY + 5, dw, dh);
     }
+    curY += Math.round(dh) + 20;
   }
 
   if (d.showLogo || d.showBrands) {
-    ctx.strokeStyle = SLATE;
-    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = NAVY;
+    ctx.lineWidth = 4.5;
     ctx.beginPath();
-    ctx.moveTo(28, curY);
-    ctx.lineTo(W - 28, curY);
+    ctx.moveTo(0, curY);
+    ctx.lineTo(W, curY);
     ctx.stroke();
-    curY += 42;
-  } else {
     curY += 28;
+  } else {
+    curY += 24;
   }
 
-  // Key-Value Showroom Slip Rows (clean spacing, no dotted clutter)
+  // Structured Showroom Fill Rows
   const drawWrappedText = (text, x, startY, maxW, lineH, maxLines, alignMode) => {
     const words = String(text).split(/\s+/);
     const out = [];
@@ -1704,45 +1719,82 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     return y;
   };
 
-  const lblX = 40;
-  const colX = 256;
-  const valX = 284;
-  const valW = W - valX - 40;
-  const footTop = 854;
+  const rowX = 24;
+  const rowW = W - 48;
+  const lblX = 36;
+  const colX = 246;
+  const valX = 272;
+  const valW = W - valX - 36;
+  const footTop = 838;
 
   const drawKvLabel = (lbl, y) => {
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#1E293B';
-    ctx.font = '700 22px sans-serif';
-    ctx.fillText(lbl, lblX, y);
     ctx.fillStyle = SLATE;
+    ctx.font = '700 21px sans-serif';
+    ctx.fillText(lbl, lblX, y);
+    ctx.fillStyle = '#64748B';
     ctx.fillText(':', colX, y);
   };
 
-  if (d.brand && curY < footTop - 80) {
-    drawKvLabel('Company', curY);
-    ctx.fillStyle = NAVY;
-    ctx.font = '800 24px sans-serif';
-    drawWrappedText(d.brand.toUpperCase(), valX, curY, valW, 30, 1, d.align);
-    curY += 54;
-  }
+  const drawRowBg = (topY, h, shaded) => {
+    if (shaded) {
+      ctx.fillStyle = '#F8FAFC';
+      ctx.beginPath();
+      ctx.roundRect(rowX, topY, rowW, h, 8);
+      ctx.fill();
+    }
+    ctx.strokeStyle = '#F1F5F9';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(rowX + 6, topY + h);
+    ctx.lineTo(rowX + rowW - 6, topY + h);
+    ctx.stroke();
+  };
 
-  // Model / Product Name
-  drawKvLabel('Model', curY);
-  const titlePx = Math.round(d.titlePt * 2.75);
-  ctx.fillStyle = d.isPlaceholder ? '#94A3B8' : '#0F172A';
+  // Row 1: Company
+  drawRowBg(curY - 12, 54, false);
+  drawKvLabel('Company', curY + 22);
+  if (d.brand) {
+    ctx.font = '800 22px sans-serif';
+    const bTxt = d.brand.toUpperCase();
+    const bw = Math.min(ctx.measureText(bTxt).width + 28, valW);
+    const bx = d.align === 'center' ? valX + (valW - bw) / 2 : valX;
+    ctx.fillStyle = '#EFF6FF';
+    ctx.strokeStyle = '#BFDBFE';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(bx, curY - 4, bw, 36, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = NAVY;
+    ctx.textAlign = 'center';
+    ctx.fillText(bTxt, bx + bw / 2, curY + 21, valW - 20);
+  } else {
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = '600 21px sans-serif';
+    ctx.textAlign = d.align === 'center' ? 'center' : 'left';
+    ctx.fillText('Brand / Company', d.align === 'center' ? valX + valW / 2 : valX, curY + 22);
+  }
+  curY += 62;
+
+  // Row 2: Model
+  const titlePx = Math.round(d.titlePt * 2.7);
   ctx.font = `${d.isPlaceholder ? '600' : '800'} ${titlePx}px sans-serif`;
-  const nextY = drawWrappedText(d.title, valX, curY, valW, Math.round(titlePx * 1.24), 2, d.align);
-  curY = nextY - Math.round(titlePx * 0.25);
+  const estModelLines = ctx.measureText(d.title).width > valW ? 2 : 1;
+  const modelBlockH = 32 + estModelLines * Math.round(titlePx * 1.2) + (d.modelCode ? 26 : 0) + (d.showSku && d.skuCode ? 30 : 0);
+  drawRowBg(curY - 12, modelBlockH, true);
+  drawKvLabel('Model', curY + 22);
+  ctx.fillStyle = d.isPlaceholder ? '#94A3B8' : '#0F172A';
+  const nextY = drawWrappedText(d.title, valX, curY + 22, valW, Math.round(titlePx * 1.2), 2, d.align);
+  let subY = nextY - Math.round(titlePx * 0.25);
 
   if (d.modelCode) {
-    ctx.fillStyle = '#475569';
-    ctx.font = '700 19px sans-serif';
+    ctx.fillStyle = BLUE;
+    ctx.font = '700 18px sans-serif';
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
-    ctx.fillText(d.modelCode, d.align === 'center' ? valX + valW / 2 : valX, curY + 12, valW);
-    curY += 26;
+    ctx.fillText(d.modelCode, d.align === 'center' ? valX + valW / 2 : valX, subY + 12, valW);
+    subY += 26;
   }
-
   if (d.showSku && d.skuCode) {
     const codeText = d.skuCode;
     const barCount = Math.min(codeText.length * 2, 16);
@@ -1751,91 +1803,153 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     for (let i = 0; i < barCount; i++) {
       const ch = codeText.charCodeAt(i % codeText.length);
       const bw = ch % 2 === 0 ? 3 : 5;
-      ctx.fillRect(bx, curY + 4, bw, 20);
+      ctx.fillRect(bx, subY + 4, bw, 18);
       bx += bw + 3;
     }
     ctx.textAlign = 'left';
     ctx.fillStyle = SLATE;
-    ctx.font = '700 16px monospace';
-    ctx.fillText(codeText, bx + 8, curY + 20);
-    curY += 28;
+    ctx.font = '700 15px monospace';
+    ctx.fillText(codeText, bx + 8, subY + 18);
   }
-  curY += 50;
+  curY += modelBlockH + 8;
 
-  if (d.showMrp && d.mrp > 0 && curY < footTop - 50) {
-    drawKvLabel('M.R.P', curY);
-    ctx.fillStyle = '#64748B';
-    ctx.font = '700 25px sans-serif';
-    ctx.textAlign = d.align === 'center' ? 'center' : 'left';
+  // Row 3: M.R.P
+  if (d.showMrp && curY < footTop - 52) {
+    drawRowBg(curY - 12, 52, false);
+    drawKvLabel('M.R.P', curY + 21);
     const mx = d.align === 'center' ? valX + valW / 2 : valX;
-    ctx.fillText(d.mrpText, mx, curY);
-    const mw = ctx.measureText(d.mrpText).width;
-    const sx = d.align === 'center' ? mx - mw / 2 : mx;
-    ctx.strokeStyle = NAVY;
-    ctx.lineWidth = 3.5;
+    ctx.textAlign = d.align === 'center' ? 'center' : 'left';
+    if (d.mrp > 0) {
+      ctx.fillStyle = '#64748B';
+      ctx.font = '700 24px sans-serif';
+      ctx.fillText(d.mrpText, mx, curY + 21);
+      const mw = ctx.measureText(d.mrpText).width;
+      const sx = d.align === 'center' ? mx - mw / 2 : mx;
+      ctx.strokeStyle = '#DC2626';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(sx - 4, curY + 13);
+      ctx.lineTo(sx + mw + 4, curY + 13);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '600 21px sans-serif';
+      ctx.fillText('—', mx, curY + 21);
+    }
+    curY += 58;
+  }
+
+  // Row 4: Our Price
+  if (d.showOurPrice && curY < footTop - 52) {
+    drawRowBg(curY - 12, 52, true);
+    drawKvLabel('Our Price', curY + 21);
+    const ox = d.align === 'center' ? valX + valW / 2 : valX;
+    ctx.textAlign = d.align === 'center' ? 'center' : 'left';
+    if (d.store > 0) {
+      ctx.fillStyle = NAVY;
+      ctx.font = '900 25px sans-serif';
+      ctx.fillText(d.ourText, ox, curY + 21);
+    } else {
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '600 21px sans-serif';
+      ctx.fillText('—', ox, curY + 21);
+    }
+    curY += 58;
+  }
+
+  // Row 5: Free Offer
+  if (d.showFreeOffer && curY < footTop - 52) {
+    drawRowBg(curY - 12, 54, false);
+    drawKvLabel('Free Offer', curY + 21);
+    if (d.freeOffer) {
+      ctx.font = '800 21px sans-serif';
+      const fw = Math.min(ctx.measureText(d.freeOffer).width + 24, valW);
+      const fx = d.align === 'center' ? valX + (valW - fw) / 2 : valX;
+      ctx.fillStyle = '#CCFBF1';
+      ctx.strokeStyle = '#99F6E4';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(fx, curY - 4, fw, 36, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = TEAL;
+      ctx.textAlign = 'center';
+      ctx.fillText(d.freeOffer, fx + fw / 2, curY + 21, fw - 16);
+    } else {
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '600 21px sans-serif';
+      ctx.textAlign = d.align === 'center' ? 'center' : 'left';
+      ctx.fillText('—', d.align === 'center' ? valX + valW / 2 : valX, curY + 21);
+    }
+    curY += 60;
+  }
+
+  // Row 6: Key Features
+  if (d.showFeatures && curY < footTop - 44) {
+    const lines = d.features.length ? d.features.slice(0, 4) : ['Warranty / Key specs'];
+    const isPh = d.features.length === 0;
+    const featH = Math.max(52, Math.min(footTop - curY - 4, 24 + lines.length * 30));
+    ctx.fillStyle = '#F8FAFC';
     ctx.beginPath();
-    ctx.moveTo(sx - 4, curY - 8);
-    ctx.lineTo(sx + mw + 4, curY - 8);
-    ctx.stroke();
-    curY += 54;
-  }
+    ctx.roundRect(rowX, curY - 12, rowW, featH, 8);
+    ctx.fill();
 
-  if (d.showOurPrice && d.store > 0 && curY < footTop - 50) {
-    drawKvLabel('Our Price', curY);
-    ctx.fillStyle = '#0F172A';
-    ctx.font = '800 26px sans-serif';
+    drawKvLabel('Key Features', curY + 21);
+    ctx.font = `${isPh ? '600' : '600'} 20px sans-serif`;
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
-    ctx.fillText(d.ourText, d.align === 'center' ? valX + valW / 2 : valX, curY);
-    curY += 54;
-  }
-
-  if (d.freeOffer && curY < footTop - 50) {
-    drawKvLabel('Free Offer', curY);
-    ctx.fillStyle = '#0F766E';
-    ctx.font = '800 22px sans-serif';
-    const nextFy = drawWrappedText(d.freeOffer, valX, curY, valW, 28, 2, d.align);
-    curY = nextFy + 24;
-  }
-
-  if (d.features.length && curY < footTop - 40) {
-    drawKvLabel('Key Features', curY);
-    ctx.fillStyle = '#0F172A';
-    ctx.font = '600 21px sans-serif';
-    ctx.textAlign = d.align === 'center' ? 'center' : 'left';
-    const fx = d.align === 'center' ? valX + valW / 2 : valX;
-    for (const item of d.features.slice(0, 4)) {
-      if (curY > footTop - 22) break;
-      ctx.fillText(`• ${item}`, fx, curY, valW);
-      curY += 32;
+    let fy = curY + 21;
+    for (const item of lines) {
+      if (fy > footTop - 16) break;
+      if (d.align === 'center') {
+        ctx.fillStyle = isPh ? '#94A3B8' : '#1E293B';
+        ctx.fillText(`• ${item}`, valX + valW / 2, fy, valW);
+      } else {
+        ctx.fillStyle = isPh ? '#94A3B8' : BLUE;
+        ctx.fillText('•', valX, fy);
+        ctx.fillStyle = isPh ? '#94A3B8' : '#1E293B';
+        ctx.fillText(item, valX + 18, fy, valW - 18);
+      }
+      fy += 30;
     }
   }
 
-  // Bottom Special Price + Stitched Outlined Luggage-Tag Shape
-  ctx.textAlign = 'left';
+  // Bottom Deep Navy & Gold Showroom Offer Footer
   ctx.fillStyle = NAVY;
-  ctx.font = '800 24px sans-serif';
-  ctx.fillText('Special Price :', 40, footTop + 56);
+  ctx.fillRect(0, footTop, W, H - footTop);
+  ctx.fillStyle = GOLD;
+  ctx.fillRect(0, footTop, W, 7.5);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#FEF3C7';
+  ctx.font = '800 22px sans-serif';
+  ctx.fillText('Special Price :', 32, d.savings > 0 ? footTop + 62 : footTop + 88);
 
   if (d.savings > 0) {
-    ctx.fillStyle = '#0F766E';
-    ctx.font = '800 18px sans-serif';
-    ctx.fillText(`SAVE ${formatINR(d.savings)}${d.pctOff > 0 ? ` (${d.pctOff}% OFF)` : ''}`, 40, footTop + 90);
+    const saveText = `SAVE ${formatINR(d.savings)}${d.pctOff > 0 ? ` • ${d.pctOff}% OFF` : ''}`;
+    ctx.font = '900 16px sans-serif';
+    const sw = Math.min(ctx.measureText(saveText).width + 22, 242);
+    ctx.fillStyle = GOLD;
+    ctx.beginPath();
+    ctx.roundRect(32, footTop + 80, sw, 32, 6);
+    ctx.fill();
+    ctx.fillStyle = '#0F172A';
+    ctx.textAlign = 'center';
+    ctx.fillText(saveText, 32 + sw / 2, footTop + 102, sw - 12);
   }
 
-  const tagX = 290, tagY = footTop + 14, tagW = 396, tagH = 102;
+  // White pointed price tag with Gold outline + Navy dashed inner stitch
+  const tagX = 294, tagY = footTop + 32, tagW = 396, tagH = 102;
   const sx = tagW / 180, sy = tagH / 46;
 
-  // Hanging string loop
-  ctx.strokeStyle = NAVY;
-  ctx.lineWidth = 3.2;
+  ctx.strokeStyle = '#FDE68A';
+  ctx.lineWidth = 3.4;
   ctx.beginPath();
   ctx.moveTo(tagX + 24 * sx, tagY + 23 * sy);
   ctx.bezierCurveTo(tagX + 4 * sx, tagY + 3 * sy, tagX + 2 * sx, tagY + 18 * sy, tagX + 22 * sx, tagY + 25 * sy);
   ctx.stroke();
 
-  // Outer outlined pointed tag
   ctx.fillStyle = '#FFFFFF';
-  ctx.strokeStyle = NAVY;
+  ctx.strokeStyle = GOLD;
   ctx.lineWidth = 3.6;
   ctx.beginPath();
   ctx.moveTo(tagX + 36 * sx, tagY + 4 * sy);
@@ -1847,7 +1961,6 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
   ctx.fill();
   ctx.stroke();
 
-  // Inner dashed stitch line
   ctx.save();
   ctx.strokeStyle = NAVY;
   ctx.lineWidth = 2.4;
@@ -1862,12 +1975,11 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
   ctx.stroke();
   ctx.restore();
 
-  // Eyelet circle
-  ctx.fillStyle = '#FFFFFF';
-  ctx.strokeStyle = NAVY;
-  ctx.lineWidth = 3;
+  ctx.fillStyle = NAVY;
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 2.8;
   ctx.beginPath();
-  ctx.arc(tagX + 31 * sx, tagY + 23 * sy, 2.2 * sx, 0, Math.PI * 2);
+  ctx.arc(tagX + 31 * sx, tagY + 23 * sy, 2.3 * sx, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
@@ -1878,11 +1990,20 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     spPx -= 2;
     ctx.font = `900 ${spPx}px sans-serif`;
   }
-  ctx.fillStyle = NAVY;
+  ctx.fillStyle = d.offer > 0 ? NAVY : '#94A3B8';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(d.offer > 0 ? d.specialText : '—', tagX + 106 * sx, tagY + 23.5 * sy);
   ctx.textBaseline = 'alphabetic';
+
+  ctx.restore();
+
+  // Outer 1.5px Deep Navy card border
+  ctx.strokeStyle = NAVY;
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.roundRect(3, 3, W - 6, H - 6, 18);
+  ctx.stroke();
 
   return canvas;
 }

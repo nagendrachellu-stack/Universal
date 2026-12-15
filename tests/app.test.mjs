@@ -447,10 +447,11 @@ test('Price Tag PDF Dimensions, A4 Layouts, Indian Words & Invoice Design Constr
   for (const layout of ['orient-portrait-4-lg', 'orient-portrait-4', 'orient-landscape-4', 'orient-portrait', 'orient-landscape', 'cut-dashed']) {
     assert.ok(stylesCss.includes(layout), `Missing CSS print rule: ${layout}`);
   }
-  assert.ok(stylesCss.includes('.slip-inner-frame') && stylesCss.includes('.slip-tag-outline-svg'), 'Showroom slip inner frame and stitched outline tag styles must exist');
+  assert.ok(stylesCss.includes('.slip-crown-bar') && stylesCss.includes('.slip-inner-frame') && stylesCss.includes('.slip-tag-outline-svg'), 'Modern showroom crown bar, inner frame and stitched outline tag styles must exist');
   for (const brandMark of ['LG', 'SAMSUNG', 'Whirlpool', 'IFB', 'Godrej', 'Haier', 'VOLTAS', 'BLUE STAR', 'ONIDA', 'MITSUBISHI', 'DAIKIN', 'O GENERAL']) {
     assert.ok(brandSvg.includes(brandMark), `Missing vector company logo in brand-logos.svg: ${brandMark}`);
   }
+  assert.ok(brandSvg.includes('#1428A0') && brandSvg.includes('#E60012'), 'Brand logos SVG must use authentic full-color brand accents');
   assert.ok(appJs.includes('/brand-logos.svg'), 'Price tag and PDF renderer must load /brand-logos.svg');
   assert.ok(!appJs.includes("'UNIVERSAL'"), 'Default Brand must never fall back to UNIVERSAL');
 
@@ -510,14 +511,26 @@ test('Price Tag PDF Dimensions, A4 Layouts, Indian Words & Invoice Design Constr
 
   const emptyTagHtml = tagCtx.buildTagHtml({ name: 'Test Product', brand: '', mrp: 20000, store_price: 0, offer_price: 0 });
   assert.ok(emptyTagHtml.includes('/logo.png') && emptyTagHtml.includes('/brand-logos.svg'), 'Price tag must include shop logo and vector brand logos SVG');
-  assert.ok(emptyTagHtml.includes('slip-inner-frame') && emptyTagHtml.includes('slip-tag-outline-svg'), 'Price tag must include slip inner frame and stitched special price tag SVG');
+  assert.ok(emptyTagHtml.includes('slip-crown-bar') && emptyTagHtml.includes('slip-inner-frame') && emptyTagHtml.includes('slip-tag-outline-svg'), 'Price tag must include showroom crown bar, inner frame, and stitched special price tag SVG');
   assert.ok(!emptyTagHtml.includes('₹0'), 'Empty prices must never display ₹0');
   assert.ok(!emptyTagHtml.includes('SAVE'), 'SAVE pill must not render when offer_price is 0');
-  assert.ok(!emptyTagHtml.includes('Our Price'), 'Empty Our Price row must stay hidden');
+  for (const rowLabel of ['Company', 'Model', 'M.R.P', 'Our Price', 'Free Offer', 'Key Features']) {
+    assert.ok(emptyTagHtml.includes(rowLabel), `Shop-fill row ${rowLabel} must stay neatly formatted in preview`);
+  }
   assert.ok(emptyTagHtml.includes('has-strike'), 'MRP > 0 must keep strikethrough');
-  assert.ok(!emptyTagHtml.includes('Company'), 'Empty brand must not show Company row');
-  const skuTagHtml = tagCtx.buildTagHtml({ product_code: 'SAM-99', name: 'TV', mrp: 10000, store_price: 9000, offer_price: 8000 }, '', { showSku: true });
-  assert.ok(skuTagHtml.includes('slip-barcode-bars') && skuTagHtml.includes('SAM-99'));
+  assert.ok(emptyTagHtml.includes('Brand / Company'), 'Empty brand must show subtle placeholder without hardcoding UNIVERSAL');
+  const fullTagHtml = tagCtx.buildTagHtml({
+    product_code: 'SAM-99',
+    brand: 'Duroflex',
+    name: 'Mist Memory Foam',
+    mrp: 24000,
+    store_price: 11000,
+    offer_price: 9850,
+    free_offer: '2 Pillows',
+    warranty: '10 Years Warranty'
+  }, '', { showSku: true });
+  assert.ok(fullTagHtml.includes('slip-barcode-bars') && fullTagHtml.includes('SAM-99'));
+  assert.ok(fullTagHtml.includes('slip-brand-pill') && fullTagHtml.includes('slip-offer-pill') && fullTagHtml.includes('59% OFF'));
 
   // Verify CSV quoted-field parsing
   const csvFnStart = appJs.indexOf('function parseCsvRow(line)');
