@@ -25,7 +25,6 @@ const PAGE_TITLES = {
   products: 'Product Management',
   inventory: 'Inventory Control',
   generator: 'Price Tag Studio',
-  templates: 'Template Management',
   bulk: 'Bulk Printing Studio',
   history: 'Print History',
   'import-export': 'Import / Export',
@@ -38,7 +37,6 @@ const PAGE_SECTIONS = {
   products: 'Catalog & Stock',
   inventory: 'Catalog & Stock',
   generator: 'Print & Tags',
-  templates: 'Print & Tags',
   bulk: 'Print & Tags',
   history: 'Print & Tags',
   'import-export': 'Administration',
@@ -188,10 +186,7 @@ async function enterApp() {
   if (dbBadge) {
     dbBadge.innerHTML = `<span class="${state.settings.durable ? 'dot-online' : 'dot-warn'}"></span> ${escapeHtml(state.settings.persistence_mode || 'Connected')}`;
   }
-  if (state.settings.default_template && SHOP_THEMES[state.settings.default_template]) {
-    document.getElementById('templateSelect').value = state.settings.default_template;
-    updateLivePreview();
-  }
+  updateLivePreview();
 
   if (state.user.role === 'ADMIN') {
     await Promise.allSettled([
@@ -199,7 +194,6 @@ async function enterApp() {
       loadProducts(true),
       loadInventory(true),
       loadCatalogOptions(),
-      loadTemplates(),
       loadBatches(),
       loadUsers(),
       loadSettings(),
@@ -207,12 +201,12 @@ async function enterApp() {
     ]);
     switchPage('dashboard');
   } else {
-    await Promise.allSettled([loadTemplates(), loadBatches()]);
+    await Promise.allSettled([loadBatches()]);
     switchPage('generator');
   }
 }
 
-const STAFF_ALLOWED_PAGES = new Set(['generator', 'templates', 'bulk', 'history']);
+const STAFF_ALLOWED_PAGES = new Set(['generator', 'bulk', 'history']);
 
 function switchPage(page) {
   if (state.user && state.user.role !== 'ADMIN' && !STAFF_ALLOWED_PAGES.has(page)) {
@@ -1094,24 +1088,25 @@ document.getElementById('productForm').addEventListener('submit', (e) => e.preve
 // Live Editor Controls
 function applyEditorStyles() {
   const tag = document.getElementById('livePriceTag');
-  const size = parseFloat(document.getElementById('editorFontSize').value) || 10.5;
+  const size = parseFloat(document.getElementById('editorFontSize')?.value) || 9.5;
   const sizeLbl = document.getElementById('editorFontSizeVal');
   if (sizeLbl) sizeLbl.textContent = String(size);
   if (!tag) return;
-  const align = document.getElementById('editorAlign').value || 'center';
-  const hero = tag.querySelector('.slip-hero');
-  const title = tag.querySelector('.slip-title');
-  if (hero) hero.classList.toggle('align-left', align === 'left');
-  if (title) title.style.fontSize = `${size}pt`;
+  const align = document.getElementById('editorAlign')?.value || 'left';
+  tag.querySelectorAll('.slip-kv-val').forEach(el => {
+    el.classList.toggle('align-center', align === 'center');
+  });
+  const modelEl = tag.querySelector('.slip-kv-val.is-model');
+  if (modelEl) modelEl.style.fontSize = `${size}pt`;
 }
 
-['templateSelect', 'editorShowLogo', 'editorShowSku', 'editorShowMrp', 'editorShowOurPrice', 'editorShowFreeOffer', 'editorShowFeatures', 'editorBadgeText']
+['editorShowLogo', 'editorShowBrands', 'editorShowSku', 'editorShowMrp', 'editorShowOurPrice', 'editorShowFreeOffer', 'editorShowFeatures']
   .forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.addEventListener(el.type === 'text' ? 'input' : 'change', updateLivePreview);
+    if (el) el.addEventListener('change', updateLivePreview);
   });
-document.getElementById('editorAlign').addEventListener('change', applyEditorStyles);
-document.getElementById('editorFontSize').addEventListener('input', applyEditorStyles);
+document.getElementById('editorAlign')?.addEventListener('change', applyEditorStyles);
+document.getElementById('editorFontSize')?.addEventListener('input', applyEditorStyles);
 
 document.querySelectorAll('.zoom-btn').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -1122,262 +1117,19 @@ document.querySelectorAll('.zoom-btn').forEach(btn => {
   });
 });
 
-document.getElementById('resetBrandTemplateBtn').addEventListener('click', () => {
-  document.getElementById('templateSelect').value = 'shop-slip';
-  document.getElementById('editorAlign').value = 'center';
-  document.getElementById('editorFontSize').value = '10.5';
-  document.getElementById('editorBadgeText').value = '';
-  document.getElementById('editorShowLogo').checked = true;
-  document.getElementById('editorShowSku').checked = false;
-  document.getElementById('editorShowMrp').checked = true;
-  document.getElementById('editorShowOurPrice').checked = true;
-  document.getElementById('editorShowFreeOffer').checked = true;
-  document.getElementById('editorShowFeatures').checked = true;
+document.getElementById('resetBrandTemplateBtn')?.addEventListener('click', () => {
+  if (document.getElementById('editorAlign')) document.getElementById('editorAlign').value = 'left';
+  if (document.getElementById('editorFontSize')) document.getElementById('editorFontSize').value = '9.5';
+  if (document.getElementById('editorShowLogo')) document.getElementById('editorShowLogo').checked = true;
+  if (document.getElementById('editorShowBrands')) document.getElementById('editorShowBrands').checked = true;
+  if (document.getElementById('editorShowSku')) document.getElementById('editorShowSku').checked = false;
+  if (document.getElementById('editorShowMrp')) document.getElementById('editorShowMrp').checked = true;
+  if (document.getElementById('editorShowOurPrice')) document.getElementById('editorShowOurPrice').checked = true;
+  if (document.getElementById('editorShowFreeOffer')) document.getElementById('editorShowFreeOffer').checked = true;
+  if (document.getElementById('editorShowFeatures')) document.getElementById('editorShowFeatures').checked = true;
   updateLivePreview();
-  showToast('Reset Studio to Royal Navy & Gold defaults.', 'success');
+  showToast('Reset Studio display defaults.', 'success');
 });
-
-// =========================================================
-// TEMPLATE MANAGEMENT (VISUAL GALLERY)
-// =========================================================
-const THEME_DISPLAY_NAMES = {
-  'shop-slip': 'Royal Navy & Gold',
-  'shop-slip-emerald': 'Emerald',
-  'shop-slip-wine': 'Wine',
-  'shop-slip-mono': 'Minimal Monochrome'
-};
-
-const TEMPLATE_SAMPLE_PRODUCT = {
-  product_code: 'SAM-43U8',
-  name: '43" Crystal 4K UHD Smart LED TV',
-  brand: 'Samsung',
-  model: 'UA43DU7000',
-  mrp: 45900,
-  store_price: 36900,
-  offer_price: 32990,
-  savings: 12910,
-  free_offer: 'Free Wall Mount',
-  warranty: '2 Years Comprehensive Warranty\nPurColor & Dolby Audio'
-};
-
-async function loadTemplates() {
-  state.templates = await api('/api/templates');
-  const grid = document.getElementById('templatesGrid');
-  const isAdmin = state.user && state.user.role === 'ADMIN';
-  grid.innerHTML = state.templates.length ? state.templates.map(t => {
-    let cfg = {};
-    try { cfg = JSON.parse(t.config_json || '{}'); } catch {}
-    const themeLabel = THEME_DISPLAY_NAMES[t.base_style] || t.base_style;
-    const previewHtml = buildTagHtml(TEMPLATE_SAMPLE_PRODUCT, '', {
-      themeKey: t.base_style,
-      showLogo: cfg.showLogo !== false,
-      showSku: Boolean(cfg.showSku),
-      showMrp: cfg.showMrp !== false,
-      showOurPrice: cfg.showOurPrice !== false,
-      showFreeOffer: cfg.showFreeOffer !== false,
-      showFeatures: cfg.showFeatures !== false,
-      align: cfg.align || 'center',
-      titlePt: Number(cfg.nameSize) || 10.5,
-      badgeText: cfg.badgeText || ''
-    });
-    return `
-      <div class="tpl-gallery-card${t.is_default ? ' is-default' : ''}">
-        <div>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;margin-bottom:0.55rem;">
-            <strong style="font-size:0.95rem;color:var(--text-primary);">${escapeHtml(t.name)}</strong>
-            ${t.is_default ? '<span class="badge-pill badge-default">Default</span>' : ''}
-          </div>
-          <div class="tpl-mini-stage">${previewHtml}</div>
-          <div style="margin-top:0.65rem;display:flex;flex-wrap:wrap;gap:0.35rem;align-items:center;">
-            <span class="badge-pill badge-info">${escapeHtml(themeLabel)}</span>
-            <span class="badge-pill badge-muted">${cfg.nameSize || 10.5}pt &bull; ${escapeHtml(cfg.align || 'center')}</span>
-            <span class="badge-pill badge-muted">${cfg.showLogo === false ? 'No Logo' : 'Logo'}${cfg.showSku ? ' + SKU' : ''}</span>
-          </div>
-        </div>
-        <div class="table-actions">
-          <button class="btn btn-primary btn-sm" onclick="useTemplate(${t.id})">Use</button>
-          ${isAdmin ? `<button class="btn btn-outline btn-sm" onclick="openTemplateModal(${t.id})">Edit</button>` : ''}
-          ${isAdmin ? `<button class="btn btn-secondary btn-sm" onclick="duplicateTemplate(${t.id})">Duplicate</button>` : ''}
-          ${isAdmin && !t.is_default ? `<button class="btn btn-secondary btn-sm" onclick="setDefaultTemplate(${t.id})">Set Default</button>` : ''}
-          ${isAdmin && !t.is_default ? `<button class="btn btn-danger btn-sm" onclick="deleteTemplate(${t.id})">Delete</button>` : ''}
-        </div>
-      </div>
-    `;
-  }).join('') : '<div class="empty-state">No showroom templates saved yet.</div>';
-}
-
-window.useTemplate = function (idOrStyle) {
-  const found = state.templates.find(t => t.id === idOrStyle || t.base_style === idOrStyle);
-  const style = found ? found.base_style : idOrStyle;
-  document.getElementById('templateSelect').value = SHOP_THEMES[style] ? style : 'shop-slip';
-  if (found) {
-    try {
-      const cfg = JSON.parse(found.config_json || '{}');
-      if (cfg.nameSize) document.getElementById('editorFontSize').value = String(cfg.nameSize);
-      if (cfg.align) document.getElementById('editorAlign').value = cfg.align;
-      document.getElementById('editorShowLogo').checked = cfg.showLogo !== false;
-      if (document.getElementById('editorShowSku')) document.getElementById('editorShowSku').checked = Boolean(cfg.showSku);
-      if (document.getElementById('editorShowMrp')) document.getElementById('editorShowMrp').checked = cfg.showMrp !== false;
-      if (document.getElementById('editorShowOurPrice')) document.getElementById('editorShowOurPrice').checked = cfg.showOurPrice !== false;
-      if (document.getElementById('editorShowFreeOffer')) document.getElementById('editorShowFreeOffer').checked = cfg.showFreeOffer !== false;
-      if (document.getElementById('editorShowFeatures')) document.getElementById('editorShowFeatures').checked = cfg.showFeatures !== false;
-      if (document.getElementById('editorBadgeText')) document.getElementById('editorBadgeText').value = cfg.badgeText || '';
-    } catch {}
-  }
-  updateLivePreview();
-  switchPage('generator');
-  showToast(`Loaded "${found?.name || style}" template in Price Tag Studio.`, 'success');
-};
-
-window.duplicateTemplate = async function (id) {
-  const t = state.templates.find(x => x.id === id);
-  if (!t) return;
-  let cfg = {};
-  try { cfg = JSON.parse(t.config_json || '{}'); } catch {}
-  try {
-    await api('/api/templates', {
-      method: 'POST',
-      body: JSON.stringify({
-        name: `${t.name} (Copy)`.slice(0, 80),
-        base_style: t.base_style,
-        config_json: cfg,
-        is_default: 0
-      })
-    });
-    showToast(`Duplicated "${t.name}".`, 'success');
-    await loadTemplates();
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
-};
-
-window.setDefaultTemplate = async function (id) {
-  const t = state.templates.find(x => x.id === id);
-  if (!t) return;
-  await api(`/api/templates/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify({ name: t.name, base_style: t.base_style, config_json: t.config_json, is_default: 1 })
-  });
-  showToast(`"${t.name}" set as default template.`, 'success');
-  await loadTemplates();
-};
-
-window.deleteTemplate = async function (id) {
-  const t = state.templates.find(x => x.id === id);
-  if (!t || !confirm(`Delete template "${t.name}"? Existing print history records remain preserved.`)) return;
-  try {
-    await api(`/api/templates/${id}`, { method: 'DELETE' });
-    showToast('Template deleted.', 'success');
-    await loadTemplates();
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
-};
-
-window.openTemplateModal = function (id = null) {
-  const existing = id ? state.templates.find(x => x.id === id) : null;
-  let cfg = {
-    nameSize: Number(document.getElementById('editorFontSize').value) || 10.5,
-    align: document.getElementById('editorAlign').value || 'center',
-    showLogo: document.getElementById('editorShowLogo').checked,
-    showSku: Boolean(document.getElementById('editorShowSku')?.checked),
-    showMrp: document.getElementById('editorShowMrp')?.checked ?? true,
-    showOurPrice: document.getElementById('editorShowOurPrice')?.checked ?? true,
-    showFreeOffer: document.getElementById('editorShowFreeOffer')?.checked ?? true,
-    showFeatures: document.getElementById('editorShowFeatures')?.checked ?? true,
-    badgeText: document.getElementById('editorBadgeText')?.value.trim() || ''
-  };
-  if (existing) {
-    try { cfg = { ...cfg, ...JSON.parse(existing.config_json || '{}') }; } catch {}
-  }
-  const curStyle = existing ? existing.base_style : document.getElementById('templateSelect').value;
-
-  openDetailModal(existing ? `Edit Template: ${existing.name}` : 'Create Showroom Template', `
-    <form id="templateModalForm" class="form-grid">
-      <div class="form-group full-width">
-        <label for="tplNameInput">Template Name</label>
-        <input type="text" id="tplNameInput" value="${escapeHtml(existing ? existing.name : '')}" placeholder="e.g., Festival TV Offer Card" required />
-      </div>
-      <div class="form-group">
-        <label for="tplStyleSelect">Showroom Theme</label>
-        <select id="tplStyleSelect" class="select-input">
-          <option value="shop-slip" ${curStyle === 'shop-slip' ? 'selected' : ''}>Royal Navy &amp; Gold</option>
-          <option value="shop-slip-emerald" ${curStyle === 'shop-slip-emerald' ? 'selected' : ''}>Emerald</option>
-          <option value="shop-slip-wine" ${curStyle === 'shop-slip-wine' ? 'selected' : ''}>Wine</option>
-          <option value="shop-slip-mono" ${curStyle === 'shop-slip-mono' ? 'selected' : ''}>Minimal Monochrome</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label for="tplAlignSelect">Title Alignment</label>
-        <select id="tplAlignSelect" class="select-input">
-          <option value="center" ${cfg.align === 'center' ? 'selected' : ''}>Center</option>
-          <option value="left" ${cfg.align === 'left' ? 'selected' : ''}>Left</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label for="tplSizeInput">Title Size (pt)</label>
-        <input type="number" id="tplSizeInput" min="8.5" max="13" step="0.5" value="${cfg.nameSize || 10.5}" />
-      </div>
-      <div class="form-group">
-        <label for="tplBadgeInput">Ribbon Label <span class="opt">(optional)</span></label>
-        <input type="text" id="tplBadgeInput" maxlength="24" value="${escapeHtml(cfg.badgeText || '')}" placeholder="Auto % OFF" />
-      </div>
-      <div class="form-group full-width">
-        <div class="display-toggles-grid">
-          <label class="check-label"><input type="checkbox" id="tplShowLogoCheck" ${cfg.showLogo !== false ? 'checked' : ''} /> Show Logo</label>
-          <label class="check-label"><input type="checkbox" id="tplShowSkuCheck" ${cfg.showSku ? 'checked' : ''} /> Show SKU / Barcode</label>
-          <label class="check-label"><input type="checkbox" id="tplShowMrpCheck" ${cfg.showMrp !== false ? 'checked' : ''} /> Show MRP</label>
-          <label class="check-label"><input type="checkbox" id="tplShowOurCheck" ${cfg.showOurPrice !== false ? 'checked' : ''} /> Show Our Price</label>
-          <label class="check-label"><input type="checkbox" id="tplShowFreeCheck" ${cfg.showFreeOffer !== false ? 'checked' : ''} /> Show Free Offer</label>
-          <label class="check-label"><input type="checkbox" id="tplShowFeatCheck" ${cfg.showFeatures !== false ? 'checked' : ''} /> Show Features</label>
-        </div>
-      </div>
-      <div class="form-group full-width">
-        <label class="check-label"><input type="checkbox" id="tplDefaultCheck" ${existing?.is_default ? 'checked' : ''} /> Set as Default Template</label>
-      </div>
-      <div class="modal-footer full-width">
-        <button type="button" class="btn btn-secondary" onclick="closeDetailModal()">Cancel</button>
-        <button type="submit" class="btn btn-primary">${existing ? 'Update Template' : 'Save Template'}</button>
-      </div>
-    </form>
-  `);
-
-  document.getElementById('templateModalForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const payload = {
-      name: document.getElementById('tplNameInput').value.trim(),
-      base_style: document.getElementById('tplStyleSelect').value,
-      is_default: document.getElementById('tplDefaultCheck').checked,
-      config_json: {
-        nameSize: Number(document.getElementById('tplSizeInput').value) || 10.5,
-        align: document.getElementById('tplAlignSelect').value,
-        showLogo: document.getElementById('tplShowLogoCheck').checked,
-        showSku: document.getElementById('tplShowSkuCheck').checked,
-        showMrp: document.getElementById('tplShowMrpCheck').checked,
-        showOurPrice: document.getElementById('tplShowOurCheck').checked,
-        showFreeOffer: document.getElementById('tplShowFreeCheck').checked,
-        showFeatures: document.getElementById('tplShowFeatCheck').checked,
-        badgeText: document.getElementById('tplBadgeInput').value.trim()
-      }
-    };
-    try {
-      if (existing) {
-        await api(`/api/templates/${existing.id}`, { method: 'PUT', body: JSON.stringify(payload) });
-        showToast('Template updated.', 'success');
-      } else {
-        await api('/api/templates', { method: 'POST', body: JSON.stringify(payload) });
-        showToast('Template saved.', 'success');
-      }
-      closeDetailModal();
-      await loadTemplates();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  });
-};
-
-document.getElementById('saveCustomTemplateBtn').addEventListener('click', () => openTemplateModal(null));
-document.getElementById('newTemplateModalBtn').addEventListener('click', () => openTemplateModal(null));
 
 // =========================================================
 // BULK PRINTING STUDIO
@@ -1397,13 +1149,11 @@ function getExpandedBulkTags() {
 }
 
 function getBulkOverrideOptions() {
-  const bulkTheme = document.getElementById('bulkThemeSelect')?.value || '';
-  return bulkTheme ? { themeKey: bulkTheme } : {};
+  return {};
 }
 
-function getActiveBatchTemplateName(overrideThemeKey) {
-  const key = overrideThemeKey || document.getElementById('templateSelect')?.value || 'shop-slip';
-  return THEME_DISPLAY_NAMES[key] || key;
+function getActiveBatchTemplateName() {
+  return 'Showroom Price Tag';
 }
 
 function updateSheetBadge() {
@@ -1497,7 +1247,7 @@ document.getElementById('toggleBulkPreviewBtn')?.addEventListener('click', () =>
   wrap.classList.toggle('hidden');
   renderBulkSheetPreview();
 });
-['bulkOrientation', 'bulkThemeSelect', 'bulkCutLines'].forEach(id => {
+['bulkOrientation', 'bulkCutLines'].forEach(id => {
   document.getElementById(id)?.addEventListener('change', renderBulkSheetPreview);
 });
 
@@ -1627,64 +1377,6 @@ document.getElementById('addCurrentToSheetBtn').addEventListener('click', () => 
   showToast(`Added "${v.name}" to Bulk Sheet (${getReadyBulkItems().length} ready).`, 'success');
 });
 
-// =========================================================
-// PRINTING & 300 DPI PDF ENGINE
-// =========================================================
-const SHOP_THEMES = {
-  'shop-slip': {
-    cssClass: '',
-    primary: '#0F2942',
-    accent: '#D97706',
-    softBg: '#FFFBEB',
-    softBorder: '#FDE68A',
-    softText: '#92400E',
-    footerBg: '#0F2942',
-    footerLabel: '#FCD34D',
-    footerPrice: '#FFFFFF',
-    saveBg: '#FBBF24',
-    saveText: '#0F2942'
-  },
-  'shop-slip-emerald': {
-    cssClass: 'theme-emerald',
-    primary: '#064E3B',
-    accent: '#10B981',
-    softBg: '#ECFDF5',
-    softBorder: '#A7F3D0',
-    softText: '#065F46',
-    footerBg: '#064E3B',
-    footerLabel: '#6EE7B7',
-    footerPrice: '#FFFFFF',
-    saveBg: '#34D399',
-    saveText: '#064E3B'
-  },
-  'shop-slip-wine': {
-    cssClass: 'theme-wine',
-    primary: '#6D1B30',
-    accent: '#D97706',
-    softBg: '#FFF1F2',
-    softBorder: '#FECDD3',
-    softText: '#881337',
-    footerBg: '#6D1B30',
-    footerLabel: '#FDE68A',
-    footerPrice: '#FFFFFF',
-    saveBg: '#FDE68A',
-    saveText: '#6D1B30'
-  },
-  'shop-slip-mono': {
-    cssClass: 'theme-mono',
-    primary: '#18181B',
-    accent: '#3F3F46',
-    softBg: '#F4F4F5',
-    softBorder: '#D4D4D8',
-    softText: '#18181B',
-    footerBg: '#FFFFFF',
-    footerLabel: '#52525B',
-    footerPrice: '#18181B',
-    saveBg: '#18181B',
-    saveText: '#FFFFFF'
-  }
-};
-
 function getBarcodePatternHtml(code) {
   const clean = String(code || '').trim();
   if (!clean) return '';
@@ -1697,24 +1389,47 @@ function getBarcodePatternHtml(code) {
   return `<div class="slip-sku-row"><span class="slip-barcode-bars">${bars.join('')}</span><span class="slip-sku-text">${escapeHtml(clean)}</span></div>`;
 }
 
+function getTopBrandsHtml() {
+  return `
+    <div class="slip-brands-strip" aria-label="Featured appliance brands">
+      <div class="brand-row">
+        <span class="bm"><svg width="7" height="7" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" fill="#172554"/><path d="M8 4v4h3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="6.2" cy="6.2" r="1" fill="#fff"/></svg>LG</span>
+        <span class="bm bm-oval">SAMSUNG</span>
+        <span class="bm">Whirlpool</span>
+        <span class="bm" style="letter-spacing:0.06em;">IFB</span>
+        <span class="bm bm-italic">Godrej</span>
+      </div>
+      <div class="brand-row">
+        <span class="bm">Haier</span>
+        <span class="bm bm-pill">VOLTAS</span>
+        <span class="bm bm-box">&#9733; BLUE STAR</span>
+        <span class="bm bm-box">ONIDA</span>
+      </div>
+      <div class="brand-row">
+        <span class="bm"><svg width="7" height="7" viewBox="0 0 16 16" fill="#172554"><polygon points="8,1 10,5 8,9 6,5"/><polygon points="2,13 6,13 8,9 4,9"/><polygon points="14,13 10,13 8,9 12,9"/></svg>MITSUBISHI <span class="bm-sub">HEAVY IND.</span></span>
+        <span class="bm" style="letter-spacing:0.04em;">DAIKIN</span>
+        <span class="bm">O GENERAL</span>
+      </div>
+    </div>
+  `;
+}
+
 function getTagRenderData(p, override = {}) {
-  const tplKey = override.themeKey || (document.getElementById('templateSelect') && document.getElementById('templateSelect').value) || 'shop-slip';
-  const theme = SHOP_THEMES[tplKey] || SHOP_THEMES['shop-slip'];
   const showLogo = override.showLogo !== undefined ? Boolean(override.showLogo) : (document.getElementById('editorShowLogo')?.checked ?? true);
+  const showBrands = override.showBrands !== undefined ? Boolean(override.showBrands) : (document.getElementById('editorShowBrands')?.checked ?? true);
   const showSku = override.showSku !== undefined ? Boolean(override.showSku) : Boolean(document.getElementById('editorShowSku')?.checked);
   const showMrp = override.showMrp !== undefined ? Boolean(override.showMrp) : (document.getElementById('editorShowMrp')?.checked ?? true);
   const showOurPrice = override.showOurPrice !== undefined ? Boolean(override.showOurPrice) : (document.getElementById('editorShowOurPrice')?.checked ?? true);
   const showFreeOffer = override.showFreeOffer !== undefined ? Boolean(override.showFreeOffer) : (document.getElementById('editorShowFreeOffer')?.checked ?? true);
   const showFeatures = override.showFeatures !== undefined ? Boolean(override.showFeatures) : (document.getElementById('editorShowFeatures')?.checked ?? true);
-  const align = override.align || document.getElementById('editorAlign')?.value || 'center';
-  const titlePt = override.titlePt || parseFloat(document.getElementById('editorFontSize')?.value) || 10.5;
-  const customBadge = override.badgeText !== undefined ? String(override.badgeText).trim() : String(document.getElementById('editorBadgeText')?.value || '').trim();
+  const align = override.align || document.getElementById('editorAlign')?.value || 'left';
+  const titlePt = override.titlePt || parseFloat(document.getElementById('editorFontSize')?.value) || 9.5;
 
   const brand = String(p.brand || '').trim();
   const rawName = String(p.name || '').trim();
   const rawModel = String(p.model || '').trim();
   const isPlaceholder = !rawName && !rawModel;
-  const title = rawName || rawModel || 'Product / Model Name';
+  const title = rawName || rawModel || 'Model / Product Name';
   const modelCode = rawName && rawModel ? rawModel : '';
   const skuCode = String(p.product_code || p.sku || '').trim();
 
@@ -1727,9 +1442,9 @@ function getTagRenderData(p, override = {}) {
   const pctOff = (mrp > 0 && offer > 0 && mrp > offer) ? Math.round(((mrp - offer) / mrp) * 100) : 0;
 
   return {
-    theme,
-    themeKey: tplKey,
+    theme: { primary: '#172554' },
     showLogo,
+    showBrands,
     showSku,
     showMrp,
     showOurPrice,
@@ -1746,7 +1461,7 @@ function getTagRenderData(p, override = {}) {
     store,
     offer,
     savings,
-    topBadge: customBadge || (pctOff > 0 ? `${pctOff}% OFF` : 'SPECIAL OFFER'),
+    pctOff,
     mrpText: mrp > 0 ? formatINR(mrp) : '—',
     ourText: store > 0 ? formatINR(store) : '—',
     specialText: offer > 0 ? `${formatINR(offer)}/-` : '—',
@@ -1758,68 +1473,90 @@ function getTagRenderData(p, override = {}) {
 function buildTagHtml(p, idAttr = '', override = {}) {
   const d = getTagRenderData(p, override);
   const idPart = idAttr ? `id="${idAttr}"` : '';
-  const cls = ['price-tag', 'tpl-shop-card', d.theme.cssClass].filter(Boolean).join(' ');
+  const alignCls = d.align === 'center' ? ' align-center' : '';
   const isCompactSpecial = d.specialText.length >= 9;
 
   const hasMrp = d.showMrp && d.mrp > 0;
   const hasOur = d.showOurPrice && d.store > 0;
-  const priceGridHtml = (hasMrp || hasOur) ? `
-      <div class="slip-price-grid${hasMrp && hasOur ? '' : ' single-col'}">
-        ${hasMrp ? `
-          <div class="slip-price-cell">
-            <span class="slip-micro-lbl">M.R.P.</span>
-            <span class="slip-mrp-val has-strike">${escapeHtml(d.mrpText)}</span>
-          </div>
-        ` : ''}
-        ${hasOur ? `
-          <div class="slip-price-cell our">
-            <span class="slip-micro-lbl">Our Price</span>
-            <span class="slip-our-val">${escapeHtml(d.ourText)}</span>
-          </div>
-        ` : ''}
-      </div>
-  ` : '';
 
   return `
-    <div ${idPart} class="${cls}">
-      <div class="slip-top-bar"></div>
-      <div class="slip-head">
-        ${d.showLogo ? '<img src="/logo.png" alt="Store Logo" />' : '<span class="slip-head-label">SHOWROOM OFFER</span>'}
-        <span class="slip-off-badge">${escapeHtml(d.topBadge)}</span>
-      </div>
+    <div ${idPart} class="price-tag tpl-showroom-slip">
+      ${(d.showLogo || d.showBrands) ? `
+        <div class="slip-top-header">
+          ${d.showLogo ? '<div class="slip-logo-bar"><img src="/logo.png" alt="Universal Electronics &amp; Furniture" class="slip-shop-logo" /></div>' : ''}
+          ${d.showBrands ? getTopBrandsHtml() : ''}
+        </div>
+      ` : ''}
 
-      <div class="slip-hero${d.align === 'left' ? ' align-left' : ''}">
-        ${d.brand ? `<span class="slip-brand-badge">${escapeHtml(d.brand)}</span>` : ''}
-        <div class="slip-title${d.isPlaceholder ? ' is-placeholder' : ''}" style="font-size:${d.titlePt}pt;">${escapeHtml(d.title)}</div>
-        ${d.modelCode ? `<div class="slip-model-code">Model: ${escapeHtml(d.modelCode)}</div>` : ''}
-        ${d.showSku && d.skuCode ? getBarcodePatternHtml(d.skuCode) : ''}
-      </div>
+      <div class="slip-rows-body">
+        ${d.brand ? `
+          <div class="slip-kv-row">
+            <span class="slip-kv-lbl">Company</span>
+            <span class="slip-kv-col">:</span>
+            <span class="slip-kv-val is-brand${alignCls}">${escapeHtml(d.brand)}</span>
+          </div>
+        ` : ''}
 
-      ${priceGridHtml}
+        <div class="slip-kv-row">
+          <span class="slip-kv-lbl">Model</span>
+          <span class="slip-kv-col">:</span>
+          <div class="slip-kv-val is-model${d.isPlaceholder ? ' is-placeholder' : ''}${alignCls}" style="font-size:${d.titlePt}pt;">
+            ${escapeHtml(d.title)}
+            ${d.modelCode ? `<div class="slip-model-sub">${escapeHtml(d.modelCode)}</div>` : ''}
+            ${d.showSku && d.skuCode ? getBarcodePatternHtml(d.skuCode) : ''}
+          </div>
+        </div>
 
-      <div class="slip-body">
-        ${d.freeOffer ? `<div class="slip-free-banner">&#9733; FREE OFFER: ${escapeHtml(d.freeOffer)}</div>` : ''}
+        ${hasMrp ? `
+          <div class="slip-kv-row">
+            <span class="slip-kv-lbl">M.R.P</span>
+            <span class="slip-kv-col">:</span>
+            <span class="slip-kv-val has-strike${alignCls}">${escapeHtml(d.mrpText)}</span>
+          </div>
+        ` : ''}
+
+        ${hasOur ? `
+          <div class="slip-kv-row">
+            <span class="slip-kv-lbl">Our Price</span>
+            <span class="slip-kv-col">:</span>
+            <span class="slip-kv-val${alignCls}">${escapeHtml(d.ourText)}</span>
+          </div>
+        ` : ''}
+
+        ${d.freeOffer ? `
+          <div class="slip-kv-row">
+            <span class="slip-kv-lbl">Free Offer</span>
+            <span class="slip-kv-col">:</span>
+            <span class="slip-kv-val is-offer${alignCls}">${escapeHtml(d.freeOffer)}</span>
+          </div>
+        ` : ''}
+
         ${d.features.length ? `
-          <div class="slip-feat-wrap">
-            <span class="slip-feat-head">Key Features</span>
-            <div class="slip-feat-list">
-              ${d.features.slice(0, 4).map(line => `<div class="slip-feat-item">&bull; ${escapeHtml(line)}</div>`).join('')}
+          <div class="slip-kv-row no-border">
+            <span class="slip-kv-lbl">Key Features</span>
+            <span class="slip-kv-col">:</span>
+            <div class="slip-kv-val${alignCls}">
+              <div class="slip-feat-lines">
+                ${d.features.slice(0, 4).map(line => `<div class="slip-feat-item">&bull; ${escapeHtml(line)}</div>`).join('')}
+              </div>
             </div>
           </div>
         ` : ''}
       </div>
 
-      <div class="slip-footer">
-        <div class="slip-special-left">
-          <span class="slip-special-eyebrow">Special Price</span>
-          <span class="slip-special-price${isCompactSpecial ? ' compact' : ''}">${d.offer > 0 ? escapeHtml(d.specialText) : '—'}</span>
+      <div class="slip-special-footer">
+        <div class="slip-sp-left">
+          <span class="slip-sp-label">Special Price :</span>
+          ${d.savings > 0 ? `<span class="slip-sp-save">SAVE ${escapeHtml(formatINR(d.savings))}${d.pctOff > 0 ? ` (${d.pctOff}% OFF)` : ''}</span>` : ''}
         </div>
-        ${d.savings > 0 ? `
-          <div class="slip-save-badge">
-            <small>SAVE</small>
-            <span>${escapeHtml(formatINR(d.savings))}</span>
+        <div class="slip-tag-ribbon-wrap">
+          <svg class="slip-tag-string" viewBox="0 0 24 32" fill="none" aria-hidden="true">
+            <path d="M18 16 C4 4, 2 14, 16 17" stroke="#172554" stroke-width="1.4" fill="none"/>
+          </svg>
+          <div class="slip-tag-ribbon">
+            <span class="slip-tag-price${isCompactSpecial ? ' compact' : ''}">${d.offer > 0 ? escapeHtml(d.specialText) : '—'}</span>
           </div>
-        ` : ''}
+        </div>
       </div>
     </div>
   `;
@@ -1857,7 +1594,7 @@ async function printTags(products, mode = 'single', override = {}, batchItemsPay
       batch_name: recordItems.length === 1 && products.length === 1 ? products[0].name : `Bulk A4 (${products.length} tags)`,
       action_type: mode === 'single' ? 'Print Single Tag' : 'Bulk A4 Print',
       sheet_layout: mode === 'single' ? '2.40x3.34' : `A4-${orient}`,
-      template_name: getActiveBatchTemplateName(override.themeKey),
+      template_name: getActiveBatchTemplateName(),
       items: recordItems
     })
   });
@@ -1880,7 +1617,7 @@ document.getElementById('bulkPrintBtn').addEventListener('click', () => {
 
 async function renderTagToCanvas(p, resScale = 1, override = {}) {
   const d = getTagRenderData(p, override);
-  const t = d.theme;
+  const NAVY = '#172554';
   const W = 720, H = 1002;
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(W * resScale);
@@ -1888,87 +1625,130 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
   const ctx = canvas.getContext('2d');
   if (resScale !== 1) ctx.scale(resScale, resScale);
 
-  // Card Surface + Rounded Clip + Top Accent Bar
+  // White card & 1.5px Deep Navy border
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, W, H);
-  ctx.save();
+  ctx.strokeStyle = NAVY;
+  ctx.lineWidth = 4.5;
   ctx.beginPath();
-  ctx.roundRect(4, 4, W - 8, H - 8, 28);
-  ctx.clip();
-  ctx.fillStyle = t.accent;
-  ctx.fillRect(0, 0, W, 20);
-  ctx.restore();
-
-  ctx.strokeStyle = t.primary;
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.roundRect(4, 4, W - 8, H - 8, 28);
+  ctx.roundRect(4, 4, W - 8, H - 8, 18);
   ctx.stroke();
 
-  // Header Strip: Logo (optional) + % OFF Badge
-  ctx.strokeStyle = '#E2E8F0';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(6, 108);
-  ctx.lineTo(W - 6, 108);
-  ctx.stroke();
+  let curY = 20;
 
+  // Shop Logo
   if (d.showLogo) {
     await new Promise(resolve => {
       const img = new Image();
       img.onload = () => {
-        const sc = Math.min(280 / img.width, 58 / img.height);
+        const sc = Math.min(540 / img.width, 96 / img.height);
         const dw = img.width * sc, dh = img.height * sc;
-        ctx.drawImage(img, 30, 22 + (82 - dh) / 2, dw, dh);
+        ctx.drawImage(img, (W - dw) / 2, curY + Math.max(0, (96 - dh) / 2), dw, dh);
         resolve();
       };
       img.onerror = resolve;
       img.src = '/logo.png';
     });
-  } else {
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#64748B';
-    ctx.font = '800 18px sans-serif';
-    ctx.fillText('SHOWROOM OFFER', 32, 72);
+    curY += 104;
   }
 
-  ctx.font = '800 18px sans-serif';
-  const badgeW = Math.min(230, ctx.measureText(d.topBadge).width + 36);
-  const badgeX = W - 30 - badgeW;
-  ctx.fillStyle = t.primary;
-  ctx.beginPath();
-  ctx.roundRect(badgeX, 43, badgeW, 42, 21);
-  ctx.fill();
-  ctx.fillStyle = '#FFFFFF';
-  ctx.textAlign = 'center';
-  ctx.fillText(d.topBadge, badgeX + badgeW / 2, 70);
+  // Top Brand Logos Strip
+  if (d.showBrands) {
+    if (d.showLogo) {
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(26, curY);
+      ctx.lineTo(W - 26, curY);
+      ctx.stroke();
+      curY += 10;
+    }
 
-  // Brand & Model Hero
-  const isLeft = d.align === 'left';
-  const heroX = isLeft ? 32 : W / 2;
-  let cy = 128;
+    ctx.fillStyle = NAVY;
+    ctx.textBaseline = 'middle';
 
-  if (d.brand) {
-    const brandText = d.brand.toUpperCase();
-    ctx.font = '800 20px sans-serif';
-    const bw = Math.min(W - 64, ctx.measureText(brandText).width + 36);
-    const bx = isLeft ? 32 : (W - bw) / 2;
-    ctx.fillStyle = t.softBg;
-    ctx.strokeStyle = t.softBorder;
-    ctx.lineWidth = 2;
+    // Row 1: LG, SAMSUNG, Whirlpool, IFB, Godrej
+    const r1Y = curY + 14;
     ctx.beginPath();
-    ctx.roundRect(bx, cy, bw, 38, 10);
+    ctx.arc(42, r1Y, 10, 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = t.primary;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = NAVY;
+    ctx.font = '800 18px sans-serif';
+    ctx.fillText('LG', 58, r1Y);
+
+    ctx.fillStyle = NAVY;
+    ctx.beginPath();
+    ctx.ellipse(170, r1Y, 54, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
     ctx.textAlign = 'center';
-    ctx.fillText(brandText, bx + bw / 2, cy + 26, bw - 16);
-    cy += 64;
-  } else {
-    cy += 22;
+    ctx.font = 'italic 800 14px sans-serif';
+    ctx.fillText('SAMSUNG', 170, r1Y + 1);
+
+    ctx.fillStyle = NAVY;
+    ctx.font = '800 18px sans-serif';
+    ctx.fillText('Whirlpool', 310, r1Y);
+    ctx.font = '900 19px sans-serif';
+    ctx.fillText('IFB', 440, r1Y);
+    ctx.font = 'italic 700 20px Georgia, serif';
+    ctx.fillText('Godrej', 610, r1Y);
+
+    // Row 2: Haier, VOLTAS, BLUE STAR, ONIDA
+    const r2Y = curY + 48;
+    ctx.textAlign = 'left';
+    ctx.font = '800 19px sans-serif';
+    ctx.fillText('Haier', 32, r2Y);
+
+    ctx.fillStyle = NAVY;
+    ctx.beginPath();
+    ctx.roundRect(140, r2Y - 12, 92, 24, 5);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textAlign = 'center';
+    ctx.font = '800 14px sans-serif';
+    ctx.fillText('VOLTAS', 186, r2Y + 1);
+
+    ctx.strokeStyle = NAVY;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(272, r2Y - 12, 160, 24);
+    ctx.fillStyle = NAVY;
+    ctx.font = '800 14px sans-serif';
+    ctx.fillText('★ BLUE STAR', 352, r2Y + 1);
+
+    ctx.strokeRect(520, r2Y - 12, 164, 24);
+    ctx.fillText('ONIDA', 602, r2Y + 1);
+
+    // Row 3: MITSUBISHI, DAIKIN, O GENERAL
+    const r3Y = curY + 82;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = NAVY;
+    ctx.font = '800 16px sans-serif';
+    ctx.fillText('▲ MITSUBISHI', 30, r3Y);
+    ctx.textAlign = 'center';
+    ctx.font = '800 18px sans-serif';
+    ctx.fillText('DAIKIN', 380, r3Y);
+    ctx.textAlign = 'right';
+    ctx.fillText('O GENERAL', W - 30, r3Y);
+    ctx.textBaseline = 'alphabetic';
+
+    curY += 104;
   }
 
-  const drawWrapped = (text, x, startY, maxW, lineH, maxLines) => {
+  if (d.showLogo || d.showBrands) {
+    ctx.strokeStyle = NAVY;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(26, curY);
+    ctx.lineTo(W - 26, curY);
+    ctx.stroke();
+    curY += 32;
+  } else {
+    curY += 20;
+  }
+
+  // Key-Value Showroom Slip Rows
+  const drawWrappedText = (text, x, startY, maxW, lineH, maxLines, alignMode) => {
     const words = String(text).split(/\s+/);
     const out = [];
     let line = '';
@@ -1988,202 +1768,199 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
       while (last.length > 3 && ctx.measureText(`${last}...`).width > maxW) last = last.slice(0, -1);
       clipped[clipped.length - 1] = `${last}...`;
     }
+    ctx.textAlign = alignMode === 'center' ? 'center' : 'left';
+    const tx = alignMode === 'center' ? x + maxW / 2 : x;
     let y = startY;
     for (const ln of clipped) {
-      ctx.fillText(ln, x, y);
+      ctx.fillText(ln, tx, y);
       y += lineH;
     }
     return y;
   };
 
-  const titlePx = Math.round(d.titlePt * 3.1);
-  ctx.textAlign = isLeft ? 'left' : 'center';
+  const lblX = 32;
+  const colX = 246;
+  const valX = 272;
+  const valW = W - valX - 30;
+  const footTop = 842;
+
+  const drawRowDivider = (y) => {
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(30, y);
+    ctx.lineTo(W - 30, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+
+  const drawKvLabel = (lbl, y) => {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#334155';
+    ctx.font = '700 22px sans-serif';
+    ctx.fillText(lbl, lblX, y);
+    ctx.fillStyle = '#475569';
+    ctx.fillText(':', colX, y);
+  };
+
+  if (d.brand && curY < footTop - 80) {
+    drawKvLabel('Company', curY);
+    ctx.fillStyle = NAVY;
+    ctx.font = '800 24px sans-serif';
+    drawWrappedText(d.brand.toUpperCase(), valX, curY, valW, 30, 1, d.align);
+    curY += 16;
+    drawRowDivider(curY);
+    curY += 36;
+  }
+
+  // Model / Product Name
+  drawKvLabel('Model', curY);
+  const titlePx = Math.round(d.titlePt * 2.75);
   ctx.fillStyle = d.isPlaceholder ? '#94A3B8' : '#0F172A';
   ctx.font = `${d.isPlaceholder ? '600' : '800'} ${titlePx}px sans-serif`;
-  cy = drawWrapped(d.title, heroX, cy + Math.round(titlePx * 0.45), W - 64, Math.round(titlePx * 1.24), 2);
+  const nextY = drawWrappedText(d.title, valX, curY, valW, Math.round(titlePx * 1.24), 2, d.align);
+  curY = nextY - Math.round(titlePx * 0.25);
 
   if (d.modelCode) {
     ctx.fillStyle = '#475569';
-    ctx.font = '700 21px sans-serif';
-    ctx.fillText(`Model: ${d.modelCode}`, heroX, cy + 4, W - 64);
-    cy += 24;
+    ctx.font = '700 19px sans-serif';
+    ctx.textAlign = d.align === 'center' ? 'center' : 'left';
+    ctx.fillText(d.modelCode, d.align === 'center' ? valX + valW / 2 : valX, curY + 12, valW);
+    curY += 26;
   }
 
   if (d.showSku && d.skuCode) {
     const codeText = d.skuCode;
     const barCount = Math.min(codeText.length * 2, 16);
-    const barsW = barCount * 6;
-    ctx.font = '700 17px monospace';
-    const txtW = ctx.measureText(codeText).width;
-    const totalW = barsW + 14 + txtW;
-    let bx = isLeft ? 32 : (W - totalW) / 2;
+    let bx = valX;
     ctx.fillStyle = '#1E293B';
     for (let i = 0; i < barCount; i++) {
       const ch = codeText.charCodeAt(i % codeText.length);
       const bw = ch % 2 === 0 ? 3 : 5;
-      ctx.fillRect(bx, cy - 2, bw, 20);
+      ctx.fillRect(bx, curY + 4, bw, 20);
       bx += bw + 3;
     }
     ctx.textAlign = 'left';
     ctx.fillStyle = '#334155';
-    ctx.fillText(codeText, bx + 6, cy + 14);
+    ctx.font = '700 16px monospace';
+    ctx.fillText(codeText, bx + 8, curY + 20);
+    curY += 28;
   }
+  curY += 14;
+  drawRowDivider(curY);
+  curY += 36;
 
-  // M.R.P. & Our Price Split Card (respect display toggles and hide empty ₹0 fields)
-  let bodyY = 354;
-  const showMrpBox = d.showMrp && d.mrp > 0;
-  const showOurBox = d.showOurPrice && d.store > 0;
-  if (showMrpBox || showOurBox) {
-    const boxTop = 354, boxH = 122;
-    ctx.fillStyle = '#F8FAFC';
-    ctx.strokeStyle = '#CBD5E1';
-    ctx.lineWidth = 2.5;
+  if (d.showMrp && d.mrp > 0 && curY < footTop - 50) {
+    drawKvLabel('M.R.P', curY);
+    ctx.fillStyle = '#64748B';
+    ctx.font = '700 25px sans-serif';
+    ctx.textAlign = d.align === 'center' ? 'center' : 'left';
+    const mx = d.align === 'center' ? valX + valW / 2 : valX;
+    ctx.fillText(d.mrpText, mx, curY);
+    const mw = ctx.measureText(d.mrpText).width;
+    const sx = d.align === 'center' ? mx - mw / 2 : mx;
+    ctx.strokeStyle = NAVY;
+    ctx.lineWidth = 3.5;
     ctx.beginPath();
-    ctx.roundRect(28, boxTop, W - 56, boxH, 18);
-    ctx.fill();
+    ctx.moveTo(sx - 4, curY - 8);
+    ctx.lineTo(sx + mw + 4, curY - 8);
     ctx.stroke();
-
-    ctx.textAlign = 'center';
-    if (showMrpBox && showOurBox) {
-      ctx.strokeStyle = '#CBD5E1';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(W / 2, boxTop + 18);
-      ctx.lineTo(W / 2, boxTop + boxH - 18);
-      ctx.stroke();
-
-      const cx1 = 28 + (W - 56) * 0.25;
-      const cx2 = 28 + (W - 56) * 0.75;
-      ctx.fillStyle = '#64748B';
-      ctx.font = '800 18px sans-serif';
-      ctx.fillText('M.R.P.', cx1, boxTop + 42);
-      ctx.font = '700 28px sans-serif';
-      ctx.fillText(d.mrpText, cx1, boxTop + 90);
-      const mw = ctx.measureText(d.mrpText).width;
-      ctx.strokeStyle = t.accent;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(cx1 - mw / 2 - 6, boxTop + 80);
-      ctx.lineTo(cx1 + mw / 2 + 6, boxTop + 80);
-      ctx.stroke();
-
-      ctx.fillStyle = t.primary;
-      ctx.font = '800 18px sans-serif';
-      ctx.fillText('OUR PRICE', cx2, boxTop + 42);
-      ctx.fillStyle = '#0F172A';
-      ctx.font = '900 31px sans-serif';
-      ctx.fillText(d.ourText, cx2, boxTop + 92);
-    } else if (showMrpBox) {
-      ctx.fillStyle = '#64748B';
-      ctx.font = '800 18px sans-serif';
-      ctx.fillText('M.R.P.', W / 2, boxTop + 42);
-      ctx.font = '700 28px sans-serif';
-      ctx.fillText(d.mrpText, W / 2, boxTop + 90);
-      const mw = ctx.measureText(d.mrpText).width;
-      ctx.strokeStyle = t.accent;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(W / 2 - mw / 2 - 6, boxTop + 80);
-      ctx.lineTo(W / 2 + mw / 2 + 6, boxTop + 80);
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = t.primary;
-      ctx.font = '800 18px sans-serif';
-      ctx.fillText('OUR PRICE', W / 2, boxTop + 42);
-      ctx.fillStyle = '#0F172A';
-      ctx.font = '900 31px sans-serif';
-      ctx.fillText(d.ourText, W / 2, boxTop + 92);
-    }
-    bodyY = 496;
+    curY += 16;
+    drawRowDivider(curY);
+    curY += 36;
   }
 
-  // Free Offer Banner + Key Features Card
-  if (d.freeOffer) {
-    ctx.fillStyle = t.softBg;
-    ctx.strokeStyle = t.softBorder;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.roundRect(28, bodyY, W - 56, 56, 14);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = t.softText;
-    ctx.font = '800 21px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`★ FREE OFFER: ${d.freeOffer}`, W / 2, bodyY + 36, W - 88);
-    bodyY += 74;
+  if (d.showOurPrice && d.store > 0 && curY < footTop - 50) {
+    drawKvLabel('Our Price', curY);
+    ctx.fillStyle = '#0F172A';
+    ctx.font = '800 26px sans-serif';
+    ctx.textAlign = d.align === 'center' ? 'center' : 'left';
+    ctx.fillText(d.ourText, d.align === 'center' ? valX + valW / 2 : valX, curY);
+    curY += 16;
+    drawRowDivider(curY);
+    curY += 36;
   }
 
-  if (d.features.length) {
-    const feats = d.features.slice(0, 4);
-    const featH = Math.min(784 - bodyY, 54 + feats.length * 36);
-    if (featH >= 72) {
-      ctx.fillStyle = '#F8FAFC';
-      ctx.beginPath();
-      ctx.roundRect(28, bodyY, W - 56, featH, 12);
-      ctx.fill();
-      ctx.fillStyle = t.accent;
-      ctx.beginPath();
-      ctx.roundRect(28, bodyY, 8, featH, [12, 0, 0, 12]);
-      ctx.fill();
+  if (d.freeOffer && curY < footTop - 50) {
+    drawKvLabel('Free Offer', curY);
+    ctx.fillStyle = '#0F766E';
+    ctx.font = '800 22px sans-serif';
+    const nextFy = drawWrappedText(d.freeOffer, valX, curY, valW, 28, 2, d.align);
+    curY = nextFy - 12;
+    drawRowDivider(curY);
+    curY += 36;
+  }
 
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#64748B';
-      ctx.font = '800 17px sans-serif';
-      ctx.fillText('KEY FEATURES', 50, bodyY + 30);
-
-      ctx.fillStyle = '#1E293B';
-      ctx.font = '600 21px sans-serif';
-      let fy = bodyY + 62;
-      for (const item of feats) {
-        if (fy > bodyY + featH - 10) break;
-        ctx.fillText(`• ${item}`, 50, fy, W - 100);
-        fy += 34;
-      }
+  if (d.features.length && curY < footTop - 40) {
+    drawKvLabel('Key Features', curY);
+    ctx.fillStyle = '#1E293B';
+    ctx.font = '600 21px sans-serif';
+    ctx.textAlign = d.align === 'center' ? 'center' : 'left';
+    const fx = d.align === 'center' ? valX + valW / 2 : valX;
+    for (const item of d.features.slice(0, 4)) {
+      if (curY > footTop - 26) break;
+      ctx.fillText(`• ${item}`, fx, curY, valW);
+      curY += 31;
     }
   }
 
-  // Bottom Special Price Showcase Banner
-  const footTop = 804, footH = 166;
-  ctx.fillStyle = t.footerBg;
-  ctx.strokeStyle = t.primary;
+  // Bottom Special Price + Luggage Tag Ribbon
+  ctx.strokeStyle = NAVY;
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.roundRect(26, footTop, W - 52, footH, 22);
-  ctx.fill();
+  ctx.moveTo(26, footTop);
+  ctx.lineTo(W - 26, footTop);
   ctx.stroke();
 
-  let saveBoxW = 0;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = NAVY;
+  ctx.font = '800 24px sans-serif';
+  ctx.fillText('Special Price :', 32, footTop + 56);
+
   if (d.savings > 0) {
-    const saveAmt = formatINR(d.savings);
-    ctx.font = '900 25px sans-serif';
-    saveBoxW = Math.max(138, Math.min(220, ctx.measureText(saveAmt).width + 38));
-    const sbx = W - 50 - saveBoxW;
-    ctx.fillStyle = t.saveBg;
-    ctx.beginPath();
-    ctx.roundRect(sbx, footTop + 31, saveBoxW, 104, 16);
-    ctx.fill();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = t.saveText;
-    ctx.font = '800 16px sans-serif';
-    ctx.fillText('SAVE', sbx + saveBoxW / 2, footTop + 66);
-    ctx.font = '900 24px sans-serif';
-    ctx.fillText(saveAmt, sbx + saveBoxW / 2, footTop + 106, saveBoxW - 18);
+    ctx.fillStyle = '#0F766E';
+    ctx.font = '800 18px sans-serif';
+    ctx.fillText(`SAVE ${formatINR(d.savings)}${d.pctOff > 0 ? ` (${d.pctOff}% OFF)` : ''}`, 32, footTop + 92);
   }
 
-  ctx.textAlign = 'left';
-  ctx.fillStyle = t.footerLabel;
-  ctx.font = '800 18px sans-serif';
-  ctx.fillText('SPECIAL PRICE', 54, footTop + 48);
+  // Pointed left tag shape + eyelet + delicate string
+  const tagX = 338, tagY = footTop + 26, tagW = 352, tagH = 84;
+  ctx.strokeStyle = NAVY;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(tagX + 20, tagY + tagH / 2);
+  ctx.bezierCurveTo(tagX - 36, tagY - 10, tagX - 42, tagY + 34, tagX + 12, tagY + tagH / 2 + 2);
+  ctx.stroke();
 
-  const maxPriceW = (d.savings > 0 ? (W - 50 - saveBoxW - 24) : (W - 54)) - 54;
-  let spPx = 50;
+  ctx.fillStyle = NAVY;
+  ctx.beginPath();
+  ctx.moveTo(tagX + 34, tagY);
+  ctx.lineTo(tagX + tagW, tagY);
+  ctx.lineTo(tagX + tagW, tagY + tagH);
+  ctx.lineTo(tagX + 34, tagY + tagH);
+  ctx.lineTo(tagX, tagY + tagH / 2);
+  ctx.closePath();
+  ctx.fill();
+
+  // Eyelet dot
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.arc(tagX + 24, tagY + tagH / 2, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  const maxTagPriceW = tagW - 60;
+  let spPx = 42;
   ctx.font = `900 ${spPx}px sans-serif`;
-  while (ctx.measureText(d.specialText).width > maxPriceW && spPx > 28) {
+  while (ctx.measureText(d.specialText).width > maxTagPriceW && spPx > 24) {
     spPx -= 2;
     ctx.font = `900 ${spPx}px sans-serif`;
   }
-  ctx.fillStyle = t.footerPrice;
-  ctx.fillText(d.specialText, 54, footTop + 122);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(d.offer > 0 ? d.specialText : '—', tagX + 40 + (tagW - 46) / 2, tagY + tagH / 2 + 2);
+  ctx.textBaseline = 'alphabetic';
 
   return canvas;
 }
@@ -2393,7 +2170,7 @@ async function loadBatches(resetPage = true) {
         <td><strong>${escapeHtml(b.batch_name)}</strong><div class="text-muted-xs">${escapeHtml(b.action_type)} &bull; ${escapeHtml(b.sheet_layout)}</div></td>
         <td class="tabular-nums">${b.item_count ?? 1}</td>
         <td class="tabular-nums"><strong>${b.total_tags}</strong></td>
-        <td>${escapeHtml(b.template_name || 'Standard')}</td>
+        <td>${escapeHtml(b.sheet_layout || 'Standard')}</td>
         <td>${escapeHtml(b.created_by)}</td>
         <td><span class="badge-pill badge-ok">${escapeHtml(b.status || 'Completed')}</span></td>
         <td>

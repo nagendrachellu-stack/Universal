@@ -436,15 +436,18 @@ test('Price Tag PDF Dimensions, A4 Layouts, Indian Words & Invoice Design Constr
   const invoiceHtml = fs.readFileSync(path.join(ROOT, 'public/invoice.html'), 'utf8');
   const invoiceJs = fs.readFileSync(path.join(ROOT, 'public/invoice.js'), 'utf8');
 
-  // Verify ERP color tokens, 4 themes, 2.40 x 3.34 tag size, 1.5px border, and all 5 A4 print layouts
+  const indexHtml = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+  // Verify ERP color tokens, single showroom tag with shop logo & top brand strip, 2.40 x 3.34 tag size, 1.5px border, and all 5 A4 print layouts
   assert.ok(stylesCss.includes('#172554') && stylesCss.includes('#2563EB') && stylesCss.includes('#0D9488') && stylesCss.includes('#F8FAFC'));
   assert.ok(stylesCss.includes('width: 2.40in;') && stylesCss.includes('height: 3.34in;'));
   assert.ok(stylesCss.includes('border: 1.5px solid var(--tag-primary);'));
+  assert.ok(indexHtml.includes('sidebar-logo-img') && !indexHtml.includes('>UEF<'), 'Sidebar must show shop logo instead of UEF badge');
+  assert.ok(!indexHtml.includes('data-page="templates"') && !indexHtml.includes('id="page-templates"'), 'Templates UI must be removed');
   for (const layout of ['orient-portrait-4-lg', 'orient-portrait-4', 'orient-landscape-4', 'orient-portrait', 'orient-landscape', 'cut-dashed']) {
     assert.ok(stylesCss.includes(layout), `Missing CSS print rule: ${layout}`);
   }
-  for (const theme of ['shop-slip', 'shop-slip-emerald', 'shop-slip-wine', 'shop-slip-mono']) {
-    assert.ok(appJs.includes(`'${theme}'`), `Missing theme in app.js: ${theme}`);
+  for (const brandMark of ['SAMSUNG', 'Whirlpool', 'VOLTAS', 'BLUE STAR', 'DAIKIN', 'O GENERAL', 'MITSUBISHI']) {
+    assert.ok(appJs.includes(brandMark), `Missing top brand logo mark on tag: ${brandMark}`);
   }
   assert.ok(!appJs.includes("'UNIVERSAL'"), 'Default Brand must never fall back to UNIVERSAL');
 
@@ -492,8 +495,8 @@ test('Price Tag PDF Dimensions, A4 Layouts, Indian Words & Invoice Design Constr
   assert.ok(!/#[0-9a-f]{0,2}00[0-9a-f]{2}ff|blue|rgb\(0,\s*0/i.test(invoiceCss), 'No blue colors allowed in invoice.css');
   assert.ok(!invoiceJs.includes('value="${desc}"'), 'Invoice input must avoid unescaped value attribute interpolation');
 
-  // Verify Tag HTML rendering suppresses ₹0, hides SAVE when offer_price=0, keeps Brand empty by default, supports showSku
-  const tplStart = appJs.indexOf('const SHOP_THEMES =');
+  // Verify Tag HTML rendering includes shop logo + top brands, suppresses ₹0, hides SAVE when offer_price=0, keeps Brand empty by default, supports showSku
+  const tplStart = appJs.indexOf('function getBarcodePatternHtml(');
   const tplEnd = appJs.indexOf('async function printTags(');
   const tagCtx = {
     document: { getElementById: () => null },
@@ -503,11 +506,13 @@ test('Price Tag PDF Dimensions, A4 Layouts, Indian Words & Invoice Design Constr
   vm.runInNewContext(appJs.slice(tplStart, tplEnd), tagCtx);
 
   const emptyTagHtml = tagCtx.buildTagHtml({ name: 'Test Product', brand: '', mrp: 20000, store_price: 0, offer_price: 0 });
+  assert.ok(emptyTagHtml.includes('/logo.png') && emptyTagHtml.includes('SAMSUNG'), 'Price tag must include shop logo and top brand logos strip');
+  assert.ok(emptyTagHtml.includes('slip-tag-ribbon'), 'Price tag must include special price tag ribbon');
   assert.ok(!emptyTagHtml.includes('₹0'), 'Empty prices must never display ₹0');
   assert.ok(!emptyTagHtml.includes('SAVE'), 'SAVE pill must not render when offer_price is 0');
-  assert.ok(!emptyTagHtml.includes('Our Price'), 'Empty Our Price cell must stay hidden');
+  assert.ok(!emptyTagHtml.includes('Our Price'), 'Empty Our Price row must stay hidden');
   assert.ok(emptyTagHtml.includes('has-strike'), 'MRP > 0 must keep strikethrough');
-  assert.ok(!emptyTagHtml.includes('slip-brand-badge'), 'Empty brand must not show default brand badge');
+  assert.ok(!emptyTagHtml.includes('Company'), 'Empty brand must not show Company row');
   const skuTagHtml = tagCtx.buildTagHtml({ product_code: 'SAM-99', name: 'TV', mrp: 10000, store_price: 9000, offer_price: 8000 }, '', { showSku: true });
   assert.ok(skuTagHtml.includes('slip-barcode-bars') && skuTagHtml.includes('SAM-99'));
 
