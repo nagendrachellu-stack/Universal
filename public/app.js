@@ -122,7 +122,50 @@ document.getElementById('backToRolesBtn').addEventListener('click', () => {
 });
 
 document.getElementById('forgotPasswordBtn').addEventListener('click', () => {
-  openDetailModal('Password Reset', '<p>Please ask your Store Administrator to reset your password under <strong>User Management</strong>.</p>');
+  openDetailModal('Admin Password Recovery', `
+    <p class="muted" style="margin-bottom:0.9rem;">Use the recovery key configured by the site owner in the deployment environment. This does not send an email.</p>
+    <form id="adminRecoveryForm" class="form-stack">
+      <div class="form-group"><label for="adminRecoveryKey">Admin recovery key</label><input id="adminRecoveryKey" type="password" required autocomplete="off" minlength="24" placeholder="Enter recovery key"></div>
+      <div class="form-group"><label for="adminRecoveryPassword">New password</label><input id="adminRecoveryPassword" type="password" required minlength="12" autocomplete="new-password" placeholder="At least 12 characters"></div>
+      <div class="form-group"><label for="adminRecoveryConfirm">Confirm new password</label><input id="adminRecoveryConfirm" type="password" required minlength="12" autocomplete="new-password" placeholder="Re-enter new password"></div>
+      <div id="adminRecoveryError" class="form-error hidden"></div>
+      <button class="btn btn-primary btn-block" type="submit" id="adminRecoverySubmit">Update Admin Password</button>
+    </form>`);
+  document.getElementById('adminRecoveryForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const error = document.getElementById('adminRecoveryError');
+    const submit = document.getElementById('adminRecoverySubmit');
+    const newPassword = document.getElementById('adminRecoveryPassword').value;
+    if (newPassword !== document.getElementById('adminRecoveryConfirm').value) {
+      error.textContent = 'The passwords do not match.';
+      error.classList.remove('hidden');
+      return;
+    }
+    submit.disabled = true;
+    submit.textContent = 'Updating...';
+    error.classList.add('hidden');
+    try {
+      const response = await fetch('/api/auth/admin-recovery', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          recoveryKey: document.getElementById('adminRecoveryKey').value,
+          newPassword
+        })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'Password recovery failed.');
+      closeDetailModal();
+      showToast('Admin password updated. Please sign in.', 'success');
+      document.getElementById('loginPassword').value = '';
+    } catch (err) {
+      error.textContent = err.message;
+      error.classList.remove('hidden');
+    } finally {
+      submit.disabled = false;
+      submit.textContent = 'Update Admin Password';
+    }
+  });
 });
 
 document.getElementById('loginForm').addEventListener('submit', async (e) => {

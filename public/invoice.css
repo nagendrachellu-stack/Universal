@@ -970,3 +970,84 @@ textarea {
     margin: 0;
   }
 }
+
+/* =========================================================
+   UEF INVOICE WORKSPACE — SCREEN POLISH
+   Print stylesheet above remains authoritative for A4 output.
+   ========================================================= */
+@media screen {
+  body { background: #F3F6FB; color: #172033; }
+  .toolbar {
+    background: linear-gradient(100deg,#172554 0%,#1E3A8A 65%,#0F766E 100%);
+    border-bottom: 1px solid rgba(255,255,255,.16);
+    box-shadow: 0 5px 22px rgba(15,23,42,.16);
+    padding: .75rem clamp(.75rem,2vw,1.4rem);
+  }
+  .toolbar-title { letter-spacing: -.02em; }
+  .toolbar .btn { border-radius: 9px; min-height: 36px; }
+  .toolbar .btn-primary {
+    background: #F59E0B; border-color: #F59E0B; color: #172033;
+    box-shadow: 0 4px 12px rgba(245,158,11,.22);
+  }
+  .toolbar .btn-primary:hover { background: #FBBF24; color: #172033; }
+  .workspace-split { gap: 1.15rem; padding: 1.1rem clamp(.7rem,1.5vw,1.35rem); }
+  .bill-editor-panel {
+    border: 1px solid #E0E7F1;
+    border-radius: 16px;
+    box-shadow: 0 8px 28px rgba(23,37,84,.075);
+    background: #fff;
+  }
+  .editor-header {
+    background: linear-gradient(110deg,#172554,#1E40AF);
+    border-bottom: 0;
+    padding: 1rem 1.15rem;
+  }
+  .editor-badge { background: #14B8A6; color: #042F2E; }
+  .editor-body { background: #fff; gap: .9rem; }
+  .editor-section {
+    background: #F8FAFF;
+    border: 1px solid #E5EAF3;
+    border-radius: 12px;
+    padding: 1rem;
+  }
+  .editor-sec-title { color: #1E3A8A; letter-spacing: .055em; }
+  .wiz-field label { color: #334155; font-size: .82rem; }
+  .wiz-field input, .wiz-field select,
+  .wiz-item-card input, .wiz-item-card select {
+    border: 1px solid #D7E0ED !important;
+    border-radius: 9px;
+    min-height: 40px;
+    background: #fff;
+  }
+  .wiz-field input:focus, .wiz-field select:focus,
+  .wiz-item-card input:focus, .wiz-item-card select:focus {
+    border-color: #60A5FA !important;
+    box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+  }
+  .wiz-item-card {
+    border: 1px solid #DFE7F2;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(15,23,42,.035);
+  }
+  .sheet-wrapper { padding: .25rem; }
+  .invoice-sheet {
+    box-shadow: 0 12px 38px rgba(15,23,42,.12);
+    border: 1px solid #E7EAF0;
+  }
+  .inv-toast { border-left-color: #14B8A6; border-radius: 12px; }
+  .history-panel {
+    border-radius: 14px;
+    box-shadow: 0 10px 32px rgba(15,23,42,.12);
+  }
+  @media (max-width: 1240px) {
+    .workspace-split { padding: .75rem; }
+    .bill-editor-panel { border-radius: 14px; }
+    .sheet-wrapper { overflow-x: auto; }
+  }
+  @media (max-width: 700px) {
+    .toolbar { align-items: flex-start; }
+    .toolbar-left { width: 100%; }
+    .toolbar-actions { width: 100%; }
+    .toolbar-actions .btn { flex: 1 1 auto; }
+  }
+}
