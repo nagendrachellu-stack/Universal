@@ -593,7 +593,7 @@ window.viewProductDetails = async function (id) {
       <div><span class="text-muted-xs">Category</span><div><strong>${escapeHtml(p.category || '—')}</strong></div></div>
       <div><span class="text-muted-xs">Model</span><div>${escapeHtml(p.model || '—')}</div></div>
       <div><span class="text-muted-xs">Free Offer</span><div>${escapeHtml(p.free_offer || '—')}</div></div>
-      <div><span class="text-muted-xs">MRP</span><div><strong>${formatINR(p.mrp)}</strong></div></div>
+      <div><span class="text-muted-xs">MRP / Online</span><div><strong>${formatINR(p.mrp)}</strong> / <strong>${formatINR(p.online_price || 0)}</strong></div></div>
       <div><span class="text-muted-xs">Our Price / Selling</span><div><strong>${formatINR(p.store_price)}</strong> / <strong style="color:var(--blue);">${formatINR(p.offer_price)}</strong></div></div>
       <div><span class="text-muted-xs">Inventory Breakdown</span><div>On-Hand: <strong>${p.stock_qty}</strong> &bull; Reserved: <strong>${p.reserved_qty || 0}</strong> &bull; Damaged: <strong>${p.damaged_qty || 0}</strong> &bull; Avail: <strong>${p.available_qty ?? p.stock_qty}</strong></div></div>
       <div><span class="text-muted-xs">Reorder Level</span><div>${p.reorder_level ?? 2}</div></div>
@@ -601,7 +601,7 @@ window.viewProductDetails = async function (id) {
     ${p.warranty ? `<div style="margin-bottom:1rem;"><span class="text-muted-xs">Warranty &amp; Features</span><pre style="margin-top:0.25rem;white-space:pre-wrap;font-family:inherit;font-size:0.84rem;background:var(--bg-main);padding:0.65rem;border-radius:8px;border:1px solid var(--border);">${escapeHtml(p.warranty)}</pre></div>` : ''}
     <div>
       <h4 style="font-size:0.88rem;margin-bottom:0.4rem;">Price History</h4>
-      ${history.length ? `<table class="product-table"><thead><tr><th>Date</th><th>MRP</th><th>Our Price</th><th>Selling</th><th>By</th></tr></thead><tbody>${history.map(r => `<tr><td>${escapeHtml(r.changed_at)}</td><td>${formatINR(r.new_mrp)}</td><td>${formatINR(r.new_store_price)}</td><td><strong>${formatINR(r.new_offer_price)}</strong></td><td>${escapeHtml(r.changed_by)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No price changes recorded.</p>'}
+      ${history.length ? `<table class="product-table"><thead><tr><th>Date</th><th>MRP</th><th>Online</th><th>Our Price</th><th>Selling</th><th>By</th></tr></thead><tbody>${history.map(r => `<tr><td>${escapeHtml(r.changed_at)}</td><td>${formatINR(r.new_mrp)}</td><td>${formatINR(r.new_online_price || 0)}</td><td>${formatINR(r.new_store_price)}</td><td><strong>${formatINR(r.new_offer_price)}</strong></td><td>${escapeHtml(r.changed_by)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No price changes recorded.</p>'}
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-outline btn-sm" onclick="closeDetailModal();openProductModal(${p.id});">Edit Product</button>
@@ -656,6 +656,10 @@ window.openProductModal = async function (id = null) {
         <input type="number" id="mpMrp" min="0" step="0.01" value="${p ? Number(p.mrp) : 0}" />
       </div>
       <div class="form-group">
+        <label for="mpOnline">Online Price (&#8377;)</label>
+        <input type="number" id="mpOnline" min="0" step="0.01" value="${p ? Number(p.online_price || 0) : 0}" />
+      </div>
+      <div class="form-group">
         <label for="mpStore">Store / Our Price (&#8377;)</label>
         <input type="number" id="mpStore" min="0" step="0.01" value="${p ? Number(p.store_price) : 0}" />
       </div>
@@ -696,6 +700,7 @@ window.openProductModal = async function (id = null) {
       model: document.getElementById('mpModel').value.trim(),
       free_offer: document.getElementById('mpFreeOffer').value.trim(),
       mrp: Number(document.getElementById('mpMrp').value || 0),
+      online_price: Number(document.getElementById('mpOnline').value || 0),
       store_price: Number(document.getElementById('mpStore').value || 0),
       offer_price: Number(document.getElementById('mpOffer').value || 0),
       stock_qty: Number(document.getElementById('mpStock').value || 0),
@@ -1014,6 +1019,7 @@ function loadStudioWithProduct(p) {
   document.getElementById('productBrand').value = p.brand || '';
   document.getElementById('productModel').value = p.model || '';
   document.getElementById('productMrp').value = p.mrp > 0 ? p.mrp : '';
+  document.getElementById('productOnlinePrice').value = p.online_price > 0 ? p.online_price : '';
   document.getElementById('productStorePrice').value = p.store_price > 0 ? p.store_price : '';
   document.getElementById('productOfferPrice').value = p.offer_price > 0 ? p.offer_price : '';
   document.getElementById('productFreeOffer').value = p.free_offer || '';
@@ -1046,12 +1052,13 @@ function getFormValues() {
   const brand = document.getElementById('productBrand').value.trim();
   const model = document.getElementById('productModel').value.trim();
   const mrp = Math.max(0, parseFloat(document.getElementById('productMrp').value) || 0);
+  const online_price = Math.max(0, parseFloat(document.getElementById('productOnlinePrice')?.value) || 0);
   const store_price = Math.max(0, parseFloat(document.getElementById('productStorePrice').value) || 0);
   const offer_price = Math.max(0, parseFloat(document.getElementById('productOfferPrice').value) || 0);
   const savings = mrp > 0 && offer_price > 0 && mrp > offer_price ? Number((mrp - offer_price).toFixed(2)) : 0;
   const free_offer = document.getElementById('productFreeOffer').value.trim();
   const warranty = document.getElementById('productWarranty').value.trim();
-  return { product_code, name, brand, model, mrp, store_price, offer_price, savings, free_offer, warranty };
+  return { product_code, name, brand, model, mrp, online_price, store_price, offer_price, savings, free_offer, warranty };
 }
 
 function updateLivePreview() {
@@ -1065,7 +1072,7 @@ function updateLivePreview() {
   }
 }
 
-['productCode', 'productName', 'productBrand', 'productModel', 'productMrp', 'productStorePrice', 'productOfferPrice', 'productFreeOffer', 'productWarranty']
+['productCode', 'productName', 'productBrand', 'productModel', 'productMrp', 'productOnlinePrice', 'productStorePrice', 'productOfferPrice', 'productFreeOffer', 'productWarranty']
   .forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('input', updateLivePreview);
@@ -1100,7 +1107,7 @@ function applyEditorStyles() {
   if (modelEl) modelEl.style.fontSize = `${size}pt`;
 }
 
-['editorShowLogo', 'editorShowBrands', 'editorShowSku', 'editorShowMrp', 'editorShowOurPrice', 'editorShowFreeOffer', 'editorShowFeatures']
+['editorShowLogo', 'editorShowBrands', 'editorShowSku', 'editorShowMrp', 'editorShowOnlinePrice', 'editorShowOurPrice', 'editorShowFreeOffer', 'editorShowFeatures']
   .forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', updateLivePreview);
@@ -1124,6 +1131,7 @@ document.getElementById('resetBrandTemplateBtn')?.addEventListener('click', () =
   if (document.getElementById('editorShowBrands')) document.getElementById('editorShowBrands').checked = true;
   if (document.getElementById('editorShowSku')) document.getElementById('editorShowSku').checked = false;
   if (document.getElementById('editorShowMrp')) document.getElementById('editorShowMrp').checked = true;
+  if (document.getElementById('editorShowOnlinePrice')) document.getElementById('editorShowOnlinePrice').checked = true;
   if (document.getElementById('editorShowOurPrice')) document.getElementById('editorShowOurPrice').checked = true;
   if (document.getElementById('editorShowFreeOffer')) document.getElementById('editorShowFreeOffer').checked = true;
   if (document.getElementById('editorShowFeatures')) document.getElementById('editorShowFeatures').checked = true;
@@ -1195,7 +1203,7 @@ document.getElementById('bulkCatalogSearch')?.addEventListener('input', renderBu
 
 function addCatalogItemToBulkQueue(p, qty = 1) {
   while (state.bulkQueue.length < 4) {
-    state.bulkQueue.push({ name: '', brand: '', model: '', mrp: '', store_price: '', offer_price: '', savings: 0, free_offer: '', warranty: '', qty: 1 });
+    state.bulkQueue.push({ name: '', brand: '', model: '', mrp: '', online_price: '', store_price: '', offer_price: '', savings: 0, free_offer: '', warranty: '', qty: 1 });
   }
   const cleanQty = Math.max(1, parseInt(qty, 10) || 1);
   const existingIdx = state.bulkQueue.findIndex(q => q && q.id && q.id === p.id);
@@ -1253,7 +1261,7 @@ document.getElementById('toggleBulkPreviewBtn')?.addEventListener('click', () =>
 
 function renderBulkQueue() {
   while (state.bulkQueue.length < 4) {
-    state.bulkQueue.push({ name: '', brand: '', model: '', mrp: '', store_price: '', offer_price: '', savings: 0, free_offer: '', warranty: '', qty: 1 });
+    state.bulkQueue.push({ name: '', brand: '', model: '', mrp: '', online_price: '', store_price: '', offer_price: '', savings: 0, free_offer: '', warranty: '', qty: 1 });
   }
 
   const slotsGrid = document.getElementById('fourTagSlotsGrid');
@@ -1282,8 +1290,11 @@ function renderBulkQueue() {
           <input type="text" class="slot-model" placeholder="Model Code (optional)" value="${escapeHtml(p.model || '')}" />
           <input type="text" class="slot-free" placeholder="Free Offer (e.g. 2 Pillows)" value="${escapeHtml(p.free_offer || '')}" />
         </div>
-        <div class="slot-grid-3">
+        <div class="slot-grid-2">
           <input type="number" class="slot-mrp" min="0" step="0.01" placeholder="M.R.P (₹)" value="${p.mrp !== '' && p.mrp !== undefined ? p.mrp : ''}" />
+          <input type="number" class="slot-online" min="0" step="0.01" placeholder="Online Price (₹)" value="${p.online_price !== '' && p.online_price !== undefined ? p.online_price : ''}" />
+        </div>
+        <div class="slot-grid-2">
           <input type="number" class="slot-store" min="0" step="0.01" placeholder="Our Price (₹)" value="${p.store_price !== '' && p.store_price !== undefined ? p.store_price : ''}" />
           <input type="number" class="slot-offer" min="0" step="0.01" placeholder="Special Price (₹)" value="${p.offer_price !== '' && p.offer_price !== undefined ? p.offer_price : ''}" />
         </div>
@@ -1296,6 +1307,7 @@ function renderBulkQueue() {
     const idx = Number(card.dataset.slot);
     const syncSlot = () => {
       const mrp = Math.max(0, parseFloat(card.querySelector('.slot-mrp').value) || 0);
+      const online = Math.max(0, parseFloat(card.querySelector('.slot-online').value) || 0);
       const store = Math.max(0, parseFloat(card.querySelector('.slot-store').value) || 0);
       const offer = Math.max(0, parseFloat(card.querySelector('.slot-offer').value) || 0);
       const qty = Math.max(1, parseInt(card.querySelector('.slot-qty').value, 10) || 1);
@@ -1306,6 +1318,7 @@ function renderBulkQueue() {
         brand: card.querySelector('.slot-brand').value.trim(),
         model: card.querySelector('.slot-model').value.trim(),
         mrp: card.querySelector('.slot-mrp').value === '' ? '' : mrp,
+        online_price: card.querySelector('.slot-online').value === '' ? '' : online,
         store_price: card.querySelector('.slot-store').value === '' ? '' : store,
         offer_price: card.querySelector('.slot-offer').value === '' ? '' : offer,
         savings,
@@ -1402,6 +1415,7 @@ function getTagRenderData(p, override = {}) {
   const showBrands = override.showBrands !== undefined ? Boolean(override.showBrands) : (document.getElementById('editorShowBrands')?.checked ?? true);
   const showSku = override.showSku !== undefined ? Boolean(override.showSku) : Boolean(document.getElementById('editorShowSku')?.checked);
   const showMrp = override.showMrp !== undefined ? Boolean(override.showMrp) : (document.getElementById('editorShowMrp')?.checked ?? true);
+  const showOnlinePrice = override.showOnlinePrice !== undefined ? Boolean(override.showOnlinePrice) : (document.getElementById('editorShowOnlinePrice')?.checked ?? true);
   const showOurPrice = override.showOurPrice !== undefined ? Boolean(override.showOurPrice) : (document.getElementById('editorShowOurPrice')?.checked ?? true);
   const showFreeOffer = override.showFreeOffer !== undefined ? Boolean(override.showFreeOffer) : (document.getElementById('editorShowFreeOffer')?.checked ?? true);
   const showFeatures = override.showFeatures !== undefined ? Boolean(override.showFeatures) : (document.getElementById('editorShowFeatures')?.checked ?? true);
@@ -1417,6 +1431,7 @@ function getTagRenderData(p, override = {}) {
   const skuCode = String(p.product_code || p.sku || '').trim();
 
   const mrp = Math.max(0, Number(p.mrp) || 0);
+  const online = Math.max(0, Number(p.online_price) || 0);
   const store = Math.max(0, Number(p.store_price) || 0);
   const offer = Math.max(0, Number(p.offer_price) || 0);
   const savings = (mrp > 0 && offer > 0 && mrp > offer)
@@ -1430,6 +1445,7 @@ function getTagRenderData(p, override = {}) {
     showBrands,
     showSku,
     showMrp,
+    showOnlinePrice,
     showOurPrice,
     showFreeOffer,
     showFeatures,
@@ -1441,11 +1457,13 @@ function getTagRenderData(p, override = {}) {
     modelCode,
     skuCode,
     mrp,
+    online,
     store,
     offer,
     savings,
     pctOff,
     mrpText: mrp > 0 ? formatINR(mrp) : '—',
+    onlineText: online > 0 ? formatINR(online) : '—',
     ourText: store > 0 ? formatINR(store) : '—',
     specialText: offer > 0 ? `${formatINR(offer)}/-` : '—',
     freeOffer: showFreeOffer ? String(p.free_offer || '').trim() : '',
@@ -1460,6 +1478,7 @@ function buildTagHtml(p, idAttr = '', override = {}) {
   const isCompactSpecial = d.specialText.length >= 9;
 
   const hasMrp = d.showMrp && d.mrp > 0;
+  const hasOnline = d.showOnlinePrice && d.online > 0;
   const hasOur = d.showOurPrice && d.store > 0;
 
   return `
@@ -1494,6 +1513,14 @@ function buildTagHtml(p, idAttr = '', override = {}) {
               <span class="slip-kv-lbl">M.R.P</span>
               <span class="slip-kv-col">:</span>
               <span class="slip-kv-val ${hasMrp ? 'has-strike' : 'is-placeholder'}${alignCls}">${hasMrp ? escapeHtml(d.mrpText) : '—'}</span>
+            </div>
+          ` : ''}
+
+          ${d.showOnlinePrice ? `
+            <div class="slip-kv-row">
+              <span class="slip-kv-lbl">Online Price</span>
+              <span class="slip-kv-col">:</span>
+              <span class="slip-kv-val ${hasOnline ? '' : 'is-placeholder'}${alignCls}">${hasOnline ? escapeHtml(d.onlineText) : '—'}</span>
             </div>
           ` : ''}
 
@@ -1729,8 +1756,8 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
   };
 
   const lblX = fL + 30;
-  const colX = fL + 276;
-  const valX = fL + 308;
+  const colX = fL + 286;
+  const valX = fL + 318;
   const valW = fR - valX - 28;
   const footTop = fB - 166;
 
@@ -1746,7 +1773,7 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
   const drawKvLabel = (lbl, y) => {
     ctx.textAlign = 'left';
     ctx.fillStyle = DARK;
-    ctx.font = '700 28px sans-serif';
+    ctx.font = '700 26px sans-serif';
     ctx.fillText(lbl, lblX, y);
     ctx.fillText(':', colX, y);
   };
@@ -1755,26 +1782,26 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
   drawKvLabel('Company', curY);
   ctx.textAlign = d.align === 'center' ? 'center' : 'left';
   ctx.fillStyle = d.brand ? BLACK : MUTED;
-  ctx.font = `${d.brand ? '800' : '600'} 30px sans-serif`;
+  ctx.font = `${d.brand ? '800' : '600'} 29px sans-serif`;
   ctx.fillText(d.brand ? d.brand.toUpperCase() : '—', d.align === 'center' ? valX + valW / 2 : valX, curY, valW);
-  curY += 26;
+  curY += 20;
   drawRowRule(curY);
-  curY += 54;
+  curY += 48;
 
   // Model (+ smaller subtext modelCode below + optional SKU)
   drawKvLabel('Model', curY);
-  const titlePx = Math.round(d.titlePt * 3.15);
+  const titlePx = Math.round(d.titlePt * 3.05);
   ctx.fillStyle = d.isPlaceholder ? MUTED : BLACK;
   ctx.font = `${d.isPlaceholder ? '600' : '800'} ${titlePx}px sans-serif`;
-  const nextY = drawWrappedText(d.title, valX, curY, valW, Math.round(titlePx * 1.2), 2, d.align);
+  const nextY = drawWrappedText(d.title, valX, curY, valW, Math.round(titlePx * 1.18), 2, d.align);
   let subY = nextY - Math.round(titlePx * 0.25);
 
   if (d.modelCode) {
     ctx.fillStyle = GRAY;
-    ctx.font = '600 25px sans-serif';
+    ctx.font = '600 24px sans-serif';
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
-    ctx.fillText(d.modelCode, d.align === 'center' ? valX + valW / 2 : valX, subY + 14, valW);
-    subY += 34;
+    ctx.fillText(d.modelCode, d.align === 'center' ? valX + valW / 2 : valX, subY + 12, valW);
+    subY += 32;
   }
   if (d.showSku && d.skuCode) {
     const codeText = d.skuCode;
@@ -1784,98 +1811,117 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     for (let i = 0; i < barCount; i++) {
       const ch = codeText.charCodeAt(i % codeText.length);
       const bw = ch % 2 === 0 ? 4 : 6;
-      ctx.fillRect(bx, subY + 6, bw, 24);
+      ctx.fillRect(bx, subY + 4, bw, 22);
       bx += bw + 4;
     }
     ctx.textAlign = 'left';
     ctx.fillStyle = '#374151';
-    ctx.font = '700 20px monospace';
-    ctx.fillText(codeText, bx + 10, subY + 24);
-    subY += 36;
+    ctx.font = '700 19px monospace';
+    ctx.fillText(codeText, bx + 10, subY + 22);
+    subY += 32;
   }
-  curY = subY + 24;
+  curY = subY + 18;
   drawRowRule(curY);
-  curY += 54;
+  curY += 48;
 
   // M.R.P
-  if (d.showMrp && curY < footTop - 60) {
+  if (d.showMrp && curY < footTop - 56) {
     drawKvLabel('M.R.P', curY);
     const mx = d.align === 'center' ? valX + valW / 2 : valX;
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
     if (d.mrp > 0) {
       ctx.fillStyle = '#374151';
-      ctx.font = '700 30px sans-serif';
+      ctx.font = '700 29px sans-serif';
       ctx.fillText(d.mrpText, mx, curY);
       const mw = ctx.measureText(d.mrpText).width;
       const sx = d.align === 'center' ? mx - mw / 2 : mx;
       ctx.strokeStyle = BLACK;
-      ctx.lineWidth = 3.8;
+      ctx.lineWidth = 3.6;
       ctx.beginPath();
       ctx.moveTo(sx - 4, curY - 9);
       ctx.lineTo(sx + mw + 4, curY - 9);
       ctx.stroke();
     } else {
       ctx.fillStyle = MUTED;
-      ctx.font = '600 28px sans-serif';
+      ctx.font = '600 27px sans-serif';
       ctx.fillText('—', mx, curY);
     }
-    curY += 26;
+    curY += 20;
     drawRowRule(curY);
-    curY += 54;
+    curY += 48;
+  }
+
+  // Online Price
+  if (d.showOnlinePrice && curY < footTop - 56) {
+    drawKvLabel('Online Price', curY);
+    const onx = d.align === 'center' ? valX + valW / 2 : valX;
+    ctx.textAlign = d.align === 'center' ? 'center' : 'left';
+    if (d.online > 0) {
+      ctx.fillStyle = DARK;
+      ctx.font = '700 29px sans-serif';
+      ctx.fillText(d.onlineText, onx, curY);
+    } else {
+      ctx.fillStyle = MUTED;
+      ctx.font = '600 27px sans-serif';
+      ctx.fillText('—', onx, curY);
+    }
+    curY += 20;
+    drawRowRule(curY);
+    curY += 48;
   }
 
   // Our Price
-  if (d.showOurPrice && curY < footTop - 60) {
+  if (d.showOurPrice && curY < footTop - 56) {
     drawKvLabel('Our Price', curY);
     const ox = d.align === 'center' ? valX + valW / 2 : valX;
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
     if (d.store > 0) {
       ctx.fillStyle = BLACK;
-      ctx.font = '800 32px sans-serif';
+      ctx.font = '800 30px sans-serif';
       ctx.fillText(d.ourText, ox, curY);
     } else {
       ctx.fillStyle = MUTED;
-      ctx.font = '600 28px sans-serif';
+      ctx.font = '600 27px sans-serif';
       ctx.fillText('—', ox, curY);
     }
-    curY += 26;
+    curY += 20;
     drawRowRule(curY);
-    curY += 54;
+    curY += 48;
   }
 
   // Free Offer
-  if (d.showFreeOffer && curY < footTop - 60) {
+  if (d.showFreeOffer && curY < footTop - 56) {
     drawKvLabel('Free Offer', curY);
     const fx = d.align === 'center' ? valX + valW / 2 : valX;
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
     if (d.freeOffer) {
       ctx.fillStyle = DARK;
-      ctx.font = '700 28px sans-serif';
-      curY = drawWrappedText(d.freeOffer, valX, curY, valW, 34, 2, d.align) - 8;
+      ctx.font = '700 27px sans-serif';
+      curY = drawWrappedText(d.freeOffer, valX, curY, valW, 32, 2, d.align) - 10;
     } else {
       ctx.fillStyle = MUTED;
-      ctx.font = '600 28px sans-serif';
+      ctx.font = '600 27px sans-serif';
       ctx.fillText('—', fx, curY);
-      curY += 26;
+      curY += 20;
     }
     drawRowRule(curY);
-    curY += 54;
+    curY += 48;
   }
 
   // Key Features
-  if (d.showFeatures && curY < footTop - 44) {
+  if (d.showFeatures && curY < footTop - 40) {
     drawKvLabel('Key Features', curY);
     const lines = d.features.length ? d.features.slice(0, 4) : ['—'];
     const isPh = d.features.length === 0;
     ctx.fillStyle = isPh ? MUTED : DARK;
-    ctx.font = '600 28px sans-serif';
+    ctx.font = '600 26px sans-serif';
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
     const fx = d.align === 'center' ? valX + valW / 2 : valX;
     let fy = curY;
     for (const item of lines) {
-      if (fy > footTop - 22) break;
+      if (fy > footTop - 18) break;
       ctx.fillText(`• ${item}`, fx, fy, valW);
-      fy += 38;
+      fy += 35;
     }
   }
 
@@ -2206,13 +2252,14 @@ window.viewBatchDetails = async function (batchId) {
     </p>
     <div class="table-responsive">
       <table class="product-table">
-        <thead><tr><th>Product</th><th>Brand / Model</th><th>Qty</th><th>MRP</th><th>Our Price</th><th>Selling Price</th><th>Savings</th></tr></thead>
+        <thead><tr><th>Product</th><th>Brand / Model</th><th>Qty</th><th>MRP</th><th>Online Price</th><th>Our Price</th><th>Selling Price</th><th>Savings</th></tr></thead>
         <tbody>
           ${items.map(i => `<tr>
             <td><strong>${escapeHtml(i.product_name)}</strong>${i.product_code ? `<div class="text-muted-xs">${escapeHtml(i.product_code)}</div>` : ''}</td>
             <td>${escapeHtml(i.brand || '—')}${i.model ? ` / ${escapeHtml(i.model)}` : ''}</td>
             <td class="tabular-nums">${i.qty || 1}</td>
             <td class="tabular-nums">${formatINR(i.mrp)}</td>
+            <td class="tabular-nums">${formatINR(i.online_price || 0)}</td>
             <td class="tabular-nums">${formatINR(i.store_price)}</td>
             <td class="tabular-nums"><strong>${formatINR(i.offer_price)}</strong></td>
             <td class="tabular-nums">${formatINR(i.savings)}</td>
@@ -2240,6 +2287,7 @@ function expandBatchItems(items) {
       free_offer: i.free_offer || '',
       warranty: i.warranty || '',
       mrp: i.mrp,
+      online_price: i.online_price || 0,
       store_price: i.store_price,
       offer_price: i.offer_price,
       savings: i.savings,
@@ -2285,6 +2333,7 @@ document.getElementById('csvImportInput').addEventListener('change', (e) => {
     const iModel = colIdx(['model']);
     const iCat = colIdx(['category']);
     const iMrp = colIdx(['mrp']);
+    const iOnline = colIdx(['online_price']);
     const iStore = colIdx(['store_price']);
     const iOffer = colIdx(['offer_price', 'special_price']);
     const iStock = colIdx(['stock_qty', 'stock']);
@@ -2304,6 +2353,7 @@ document.getElementById('csvImportInput').addEventListener('change', (e) => {
         model: iModel !== -1 ? (cols[iModel] || '') : (cols[2] || ''),
         category: iCat !== -1 ? (cols[iCat] || '') : '',
         mrp: Number(iMrp !== -1 ? cols[iMrp] : cols[3]) || 0,
+        online_price: Number(iOnline !== -1 ? cols[iOnline] : 0) || 0,
         store_price: Number(iStore !== -1 ? cols[iStore] : cols[4]) || 0,
         offer_price: Number(iOffer !== -1 ? cols[iOffer] : cols[5]) || 0,
         stock_qty: iStock !== -1 ? (Number(cols[iStock]) || 0) : 0,
@@ -2333,9 +2383,9 @@ document.getElementById('confirmCsvImportBtn').addEventListener('click', async (
 
 document.getElementById('exportCsvBtn').addEventListener('click', async () => {
   const allProducts = await api('/api/products?status=all');
-  const header = 'product_code,name,brand,model,category,mrp,store_price,offer_price,stock_qty,free_offer,warranty,active\n';
+  const header = 'product_code,name,brand,model,category,mrp,online_price,store_price,offer_price,stock_qty,free_offer,warranty,active\n';
   const rows = allProducts.map(p =>
-    [p.product_code, p.name, p.brand, p.model, p.category || '', p.mrp, p.store_price, p.offer_price, p.stock_qty ?? 0, p.free_offer || '', p.warranty || '', p.active ?? 1]
+    [p.product_code, p.name, p.brand, p.model, p.category || '', p.mrp, p.online_price || 0, p.store_price, p.offer_price, p.stock_qty ?? 0, p.free_offer || '', p.warranty || '', p.active ?? 1]
       .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')
   ).join('\n');
   const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8' });

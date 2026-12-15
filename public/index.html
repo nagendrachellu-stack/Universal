@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Universal Electronics &amp; Furniture – Retail ERP &amp; Price Tag Studio</title>
-  <link rel="stylesheet" href="/styles.css?v=6" />
+  <link rel="stylesheet" href="/styles.css?v=7" />
 </head>
 <body>
   <!-- LOGIN VIEW -->
@@ -581,6 +581,10 @@
                     <input type="number" id="productMrp" min="0" step="0.01" placeholder="0" />
                   </div>
                   <div class="form-group">
+                    <label for="productOnlinePrice">Online Price (&#8377;) <span class="opt">(optional)</span></label>
+                    <input type="number" id="productOnlinePrice" min="0" step="0.01" placeholder="0" />
+                  </div>
+                  <div class="form-group">
                     <label for="productStorePrice">Our / Store Price (&#8377;)</label>
                     <input type="number" id="productStorePrice" min="0" step="0.01" placeholder="0" />
                   </div>
@@ -588,7 +592,7 @@
                     <label for="productOfferPrice">Special / Selling Price (&#8377;) <span class="req">*</span></label>
                     <input type="number" id="productOfferPrice" min="0" step="0.01" placeholder="0" required />
                   </div>
-                  <div class="form-group">
+                  <div class="form-group full-width">
                     <label for="productFreeOffer">Free Offer Text <span class="opt">(optional)</span></label>
                     <input type="text" id="productFreeOffer" placeholder="e.g., Free Wall Mount" />
                   </div>
@@ -624,6 +628,7 @@
                   <label class="check-label"><input type="checkbox" id="editorShowBrands" checked /> Show Top Brand Logos</label>
                   <label class="check-label"><input type="checkbox" id="editorShowSku" /> Show SKU / Barcode</label>
                   <label class="check-label"><input type="checkbox" id="editorShowMrp" checked /> Show M.R.P</label>
+                  <label class="check-label"><input type="checkbox" id="editorShowOnlinePrice" checked /> Show Online Price</label>
                   <label class="check-label"><input type="checkbox" id="editorShowOurPrice" checked /> Show Our Price</label>
                   <label class="check-label"><input type="checkbox" id="editorShowFreeOffer" checked /> Show Free Offer</label>
                   <label class="check-label"><input type="checkbox" id="editorShowFeatures" checked /> Show Key Features</label>
@@ -823,7 +828,7 @@
                 <h3>Import Products (CSV)</h3>
               </div>
               <p class="muted" style="margin-bottom:0.75rem;">
-                Upload a CSV file with columns: <code>product_code,name,brand,model,category,mrp,store_price,offer_price,stock_qty,free_offer,warranty</code>
+                Upload a CSV file with columns: <code>product_code,name,brand,model,category,mrp,online_price,store_price,offer_price,stock_qty,free_offer,warranty</code>
               </p>
               <input type="file" id="csvImportInput" accept=".csv" class="form-control" style="width:100%;" />
               <div id="csvPreviewBox" class="hidden" style="margin-top:1rem;">
@@ -971,6 +976,6 @@
   <!-- Dedicated Print Container -->
   <div id="printArea" class="print-only"></div>
 
-  <script src="/app.js?v=6"></script>
+  <script src="/app.js?v=7"></script>
 </body>
 </html>

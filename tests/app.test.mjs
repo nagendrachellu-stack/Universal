@@ -186,6 +186,7 @@ test('SQLite migration preserves existing DB records, handles RBAC, Inventory, P
         category: 'Television',
         model: 'QA55Q60D',
         mrp: 89900,
+        online_price: 68900,
         store_price: 64900,
         offer_price: 57990,
         free_offer: 'Free Wall Mount',
@@ -195,6 +196,7 @@ test('SQLite migration preserves existing DB records, handles RBAC, Inventory, P
       }
     });
     assert.equal(p1Res.status, 201);
+    assert.equal(p1Res.data.online_price, 68900);
     assert.equal(p1Res.data.savings, 31910);
     assert.equal(p1Res.data.stock_qty, 8);
     assert.equal(p1Res.data.active, 1);
@@ -219,6 +221,7 @@ test('SQLite migration preserves existing DB records, handles RBAC, Inventory, P
         category: 'Television',
         model: 'QA55Q60D',
         mrp: 89900,
+        online_price: 65900,
         store_price: 62900,
         offer_price: 55990,
         free_offer: 'Free Wall Mount',
@@ -228,10 +231,12 @@ test('SQLite migration preserves existing DB records, handles RBAC, Inventory, P
       }
     });
     assert.equal(updRes.status, 200);
+    assert.equal(updRes.data.online_price, 65900);
     assert.equal(updRes.data.savings, 33910);
     assert.equal(updRes.data.stock_qty, 10);
     const histRes = await reqJson(baseUrl, `/api/products/${p1Res.data.id}/history`, { token: adminToken });
     assert.equal(histRes.data.length, 1);
+    assert.equal(histRes.data[0].new_online_price, 65900);
 
     // Search & Brand filtering & Pagination
     const searchRes = await reqJson(baseUrl, '/api/products?paginate=1&q=SAM-55Q&brand=Samsung&category=Television', { token: adminToken });
@@ -509,12 +514,12 @@ test('Price Tag PDF Dimensions, A4 Layouts, Indian Words & Invoice Design Constr
   };
   vm.runInNewContext(appJs.slice(tplStart, tplEnd), tagCtx);
 
-  const emptyTagHtml = tagCtx.buildTagHtml({ name: 'Test Product', brand: '', mrp: 20000, store_price: 0, offer_price: 0 });
+  const emptyTagHtml = tagCtx.buildTagHtml({ name: 'Test Product', brand: '', mrp: 20000, online_price: 0, store_price: 0, offer_price: 0 });
   assert.ok(emptyTagHtml.includes('/logo.png') && emptyTagHtml.includes('/brand-logos.svg'), 'Price tag must include shop logo and vector brand logos SVG');
   assert.ok(emptyTagHtml.includes('slip-inner-frame') && emptyTagHtml.includes('slip-price-box') && emptyTagHtml.includes('slip-tag-icon'), 'Price tag must include black rectangular frame and dark charcoal footer white price box with icon');
   assert.ok(!emptyTagHtml.includes('₹0'), 'Empty prices must never display ₹0');
   assert.ok(!emptyTagHtml.includes('SAVE'), 'SAVE pill must not render when offer_price is 0');
-  for (const rowLabel of ['Company', 'Model', 'M.R.P', 'Our Price', 'Free Offer', 'Key Features']) {
+  for (const rowLabel of ['Company', 'Model', 'M.R.P', 'Online Price', 'Our Price', 'Free Offer', 'Key Features']) {
     assert.ok(emptyTagHtml.includes(rowLabel), `Shop-fill row ${rowLabel} must stay neatly formatted in preview`);
   }
   assert.ok(emptyTagHtml.includes('has-strike'), 'MRP > 0 must keep strikethrough');
@@ -524,13 +529,14 @@ test('Price Tag PDF Dimensions, A4 Layouts, Indian Words & Invoice Design Constr
     name: 'Samsung 43" inch TV',
     model: 'UA43D4098',
     mrp: 48000,
+    online_price: 46500,
     store_price: 46000,
     offer_price: 44000,
     free_offer: '',
     warranty: '3 Years Warranty'
   }, '', { showSku: true });
   assert.ok(fullTagHtml.includes('slip-barcode-bars') && fullTagHtml.includes('SAM-43D4098'));
-  assert.ok(fullTagHtml.includes('SAMSUNG') && fullTagHtml.includes('UA43D4098') && fullTagHtml.includes('8% OFF') && fullTagHtml.includes('₹44,000/-'));
+  assert.ok(fullTagHtml.includes('SAMSUNG') && fullTagHtml.includes('UA43D4098') && fullTagHtml.includes('₹46,500') && fullTagHtml.includes('8% OFF') && fullTagHtml.includes('₹44,000/-'));
 
   // Verify CSV quoted-field parsing
   const csvFnStart = appJs.indexOf('function parseCsvRow(line)');
