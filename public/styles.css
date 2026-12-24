@@ -1586,38 +1586,21 @@ body {
 }
 
 .tpl-showroom-slip .slip-top-header {
-  padding: 2mm 2.5mm 1.8mm;
+  padding: 1.8mm 2.2mm 1.6mm;
   border-top: 2.5px solid #F59E0B;
   border-bottom: 1.5px solid #172554;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.4mm;
   flex-shrink: 0;
   background: #FFFFFF;
-}
-
-.slip-logo-bar {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.slip-shop-logo {
-  max-height: 10.5mm;
-  max-width: 56mm;
-  width: auto;
-  object-fit: contain;
-  display: block;
 }
 
 .slip-brands-img-wrap {
   width: 100%;
   background: #F8FAFC;
-  border-top: 1px solid #DBEAFE;
-  padding-top: 1mm;
-  padding-bottom: 0.4mm;
+  border-radius: 3px;
+  padding: 0.6mm 0.8mm;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1626,7 +1609,7 @@ body {
 .slip-brand-logos-img {
   width: 100%;
   height: auto;
-  max-height: 14mm;
+  max-height: 15.5mm;
   object-fit: contain;
   display: block;
 }
@@ -1637,19 +1620,19 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-evenly;
-  gap: 0.4mm;
-  padding: 1.6mm 2.8mm;
+  gap: 0.35mm;
+  padding: 1.5mm 2.6mm;
   overflow: hidden;
   background: #FFFFFF;
 }
 
 .slip-kv-row {
   display: grid;
-  grid-template-columns: 21.5mm 3mm 1fr;
+  grid-template-columns: 24.5mm 3mm 1fr;
   align-items: baseline;
-  font-size: 8.2pt;
+  font-size: 8.1pt;
   line-height: 1.18;
-  padding: 0.75mm 0;
+  padding: 0.7mm 0;
   border-bottom: 1px solid #E2E8F0;
 }
 
@@ -1747,6 +1730,18 @@ body {
   border-radius: 3px;
   padding: 0.25mm 1.5mm;
   font-size: 7.5pt;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.slip-exchange-badge {
+  display: inline-block;
+  background: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #FCD34D;
+  border-radius: 3px;
+  padding: 0.25mm 1.5mm;
+  font-size: 7.4pt;
   font-weight: 800;
   line-height: 1.2;
 }

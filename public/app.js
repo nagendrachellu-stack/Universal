@@ -56,20 +56,30 @@ const FREE_OFFER_PRESETS = [
   'Spike Guard / Stand'
 ];
 
-function buildFreeOfferOptionsHtml(selectedVal = '') {
+const EXCHANGE_OFFER_PRESETS = [
+  'Exchange Available',
+  'Up to ₹2,000 Off',
+  'Up to ₹3,000 Off',
+  'Up to ₹5,000 Off',
+  'Up to ₹8,000 Off',
+  'Up to ₹10,000 Off',
+  'Old Product Exchange Bonus'
+];
+
+function buildOfferOptionsHtml(presets, noneLabel, customLabel, selectedVal = '') {
   const clean = String(selectedVal || '').trim();
-  const isCustom = Boolean(clean && !FREE_OFFER_PRESETS.includes(clean));
+  const isCustom = Boolean(clean && !presets.includes(clean));
   return `
-    <option value="">-- No Free Offer (Do not show) --</option>
-    ${FREE_OFFER_PRESETS.map(opt => `<option value="${escapeHtml(opt)}"${clean === opt ? ' selected' : ''}>${escapeHtml(opt)}</option>`).join('')}
-    <option value="__custom__"${isCustom ? ' selected' : ''}>Other / Custom Offer...</option>
+    <option value="">${escapeHtml(noneLabel)}</option>
+    ${presets.map(opt => `<option value="${escapeHtml(opt)}"${clean === opt ? ' selected' : ''}>${escapeHtml(opt)}</option>`).join('')}
+    <option value="__custom__"${isCustom ? ' selected' : ''}>${escapeHtml(customLabel)}</option>
   `;
 }
 
-function syncFreeOfferControl(selectEl, inputEl, rawVal = '') {
+function syncOfferControl(selectEl, inputEl, presets, rawVal = '') {
   if (!selectEl || !inputEl) return;
   const val = String(rawVal || '').trim();
-  const isPreset = val && FREE_OFFER_PRESETS.includes(val);
+  const isPreset = val && presets.includes(val);
   if (!val) {
     selectEl.value = '';
     inputEl.value = '';
@@ -85,11 +95,11 @@ function syncFreeOfferControl(selectEl, inputEl, rawVal = '') {
   }
 }
 
-function wireFreeOfferControl(selectEl, inputEl, onChange) {
+function wireOfferControl(selectEl, inputEl, presets, onChange) {
   if (!selectEl || !inputEl) return;
   selectEl.addEventListener('change', () => {
     if (selectEl.value === '__custom__') {
-      if (FREE_OFFER_PRESETS.includes(inputEl.value)) inputEl.value = '';
+      if (presets.includes(inputEl.value)) inputEl.value = '';
       inputEl.style.display = '';
       inputEl.focus();
     } else {
@@ -663,6 +673,7 @@ window.viewProductDetails = async function (id) {
       <div><span class="text-muted-xs">Category</span><div><strong>${escapeHtml(p.category || '—')}</strong></div></div>
       <div><span class="text-muted-xs">Model</span><div>${escapeHtml(p.model || '—')}</div></div>
       <div><span class="text-muted-xs">Free Offer</span><div>${escapeHtml(p.free_offer || '—')}</div></div>
+      <div><span class="text-muted-xs">Exchange Offer</span><div>${escapeHtml(p.exchange_offer || '—')}</div></div>
       <div><span class="text-muted-xs">MRP / Online</span><div><strong>${formatINR(p.mrp)}</strong> / <strong>${formatINR(p.online_price || 0)}</strong></div></div>
       <div><span class="text-muted-xs">Our Price / Selling</span><div><strong>${formatINR(p.store_price)}</strong> / <strong style="color:var(--blue);">${formatINR(p.offer_price)}</strong></div></div>
       <div><span class="text-muted-xs">Inventory Breakdown</span><div>On-Hand: <strong>${p.stock_qty}</strong> &bull; Reserved: <strong>${p.reserved_qty || 0}</strong> &bull; Damaged: <strong>${p.damaged_qty || 0}</strong> &bull; Avail: <strong>${p.available_qty ?? p.stock_qty}</strong></div></div>
@@ -719,8 +730,13 @@ window.openProductModal = async function (id = null) {
       </div>
       <div class="form-group">
         <label for="mpFreeOfferSelect">Free Offer <span class="opt">(select if applicable)</span></label>
-        <select id="mpFreeOfferSelect" class="select-input">${buildFreeOfferOptionsHtml(p?.free_offer || '')}</select>
+        <select id="mpFreeOfferSelect" class="select-input">${buildOfferOptionsHtml(FREE_OFFER_PRESETS, '-- No Free Offer (Do not show) --', 'Other / Custom Offer...', p?.free_offer || '')}</select>
         <input type="text" id="mpFreeOffer" value="${escapeHtml(p?.free_offer || '')}" placeholder="Type custom free offer..." style="margin-top:0.4rem;display:none;" />
+      </div>
+      <div class="form-group">
+        <label for="mpExchangeOfferSelect">Exchange Offer <span class="opt">(optional)</span></label>
+        <select id="mpExchangeOfferSelect" class="select-input">${buildOfferOptionsHtml(EXCHANGE_OFFER_PRESETS, '-- No Exchange Offer --', 'Other / Custom Exchange Offer...', p?.exchange_offer || '')}</select>
+        <input type="text" id="mpExchangeOffer" value="${escapeHtml(p?.exchange_offer || '')}" placeholder="Type custom exchange offer..." style="margin-top:0.4rem;display:none;" />
       </div>
       <div class="form-group">
         <label for="mpMrp">M.R.P (&#8377;)</label>
@@ -758,8 +774,10 @@ window.openProductModal = async function (id = null) {
     </form>
   `);
 
-  syncFreeOfferControl(document.getElementById('mpFreeOfferSelect'), document.getElementById('mpFreeOffer'), p?.free_offer || '');
-  wireFreeOfferControl(document.getElementById('mpFreeOfferSelect'), document.getElementById('mpFreeOffer'));
+  syncOfferControl(document.getElementById('mpFreeOfferSelect'), document.getElementById('mpFreeOffer'), FREE_OFFER_PRESETS, p?.free_offer || '');
+  wireOfferControl(document.getElementById('mpFreeOfferSelect'), document.getElementById('mpFreeOffer'), FREE_OFFER_PRESETS);
+  syncOfferControl(document.getElementById('mpExchangeOfferSelect'), document.getElementById('mpExchangeOffer'), EXCHANGE_OFFER_PRESETS, p?.exchange_offer || '');
+  wireOfferControl(document.getElementById('mpExchangeOfferSelect'), document.getElementById('mpExchangeOffer'), EXCHANGE_OFFER_PRESETS);
 
   document.getElementById('productCrudModalForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -773,6 +791,7 @@ window.openProductModal = async function (id = null) {
       category: document.getElementById('mpCategory').value.trim(),
       model: document.getElementById('mpModel').value.trim(),
       free_offer: document.getElementById('mpFreeOffer').value.trim(),
+      exchange_offer: document.getElementById('mpExchangeOffer').value.trim(),
       mrp: Number(document.getElementById('mpMrp').value || 0),
       online_price: Number(document.getElementById('mpOnline').value || 0),
       store_price: Number(document.getElementById('mpStore').value || 0),
@@ -1096,7 +1115,8 @@ function loadStudioWithProduct(p) {
   document.getElementById('productOnlinePrice').value = p.online_price > 0 ? p.online_price : '';
   document.getElementById('productStorePrice').value = p.store_price > 0 ? p.store_price : '';
   document.getElementById('productOfferPrice').value = p.offer_price > 0 ? p.offer_price : '';
-  syncFreeOfferControl(document.getElementById('productFreeOfferSelect'), document.getElementById('productFreeOffer'), p.free_offer || '');
+  syncOfferControl(document.getElementById('productFreeOfferSelect'), document.getElementById('productFreeOffer'), FREE_OFFER_PRESETS, p.free_offer || '');
+  syncOfferControl(document.getElementById('productExchangeOfferSelect'), document.getElementById('productExchangeOffer'), EXCHANGE_OFFER_PRESETS, p.exchange_offer || '');
   document.getElementById('productWarranty').value = p.warranty || '';
   const picker = document.getElementById('studioProductSelect');
   if (picker && p.id) picker.value = String(p.id);
@@ -1131,8 +1151,9 @@ function getFormValues() {
   const offer_price = Math.max(0, parseFloat(document.getElementById('productOfferPrice').value) || 0);
   const savings = mrp > 0 && offer_price > 0 && mrp > offer_price ? Number((mrp - offer_price).toFixed(2)) : 0;
   const free_offer = document.getElementById('productFreeOffer').value.trim();
+  const exchange_offer = document.getElementById('productExchangeOffer')?.value.trim() || '';
   const warranty = document.getElementById('productWarranty').value.trim();
-  return { product_code, name, brand, model, mrp, online_price, store_price, offer_price, savings, free_offer, warranty };
+  return { product_code, name, brand, model, mrp, online_price, store_price, offer_price, savings, free_offer, exchange_offer, warranty };
 }
 
 function updateLivePreview() {
@@ -1154,8 +1175,14 @@ function updateLivePreview() {
 
 const studioFreeSel = document.getElementById('productFreeOfferSelect');
 if (studioFreeSel) {
-  studioFreeSel.innerHTML = buildFreeOfferOptionsHtml('');
-  wireFreeOfferControl(studioFreeSel, document.getElementById('productFreeOffer'), updateLivePreview);
+  studioFreeSel.innerHTML = buildOfferOptionsHtml(FREE_OFFER_PRESETS, '-- No Free Offer (Do not show) --', 'Other / Custom Offer...', '');
+  wireOfferControl(studioFreeSel, document.getElementById('productFreeOffer'), FREE_OFFER_PRESETS, updateLivePreview);
+}
+
+const studioExchangeSel = document.getElementById('productExchangeOfferSelect');
+if (studioExchangeSel) {
+  studioExchangeSel.innerHTML = buildOfferOptionsHtml(EXCHANGE_OFFER_PRESETS, '-- No Exchange Offer --', 'Other / Custom Exchange Offer...', '');
+  wireOfferControl(studioExchangeSel, document.getElementById('productExchangeOffer'), EXCHANGE_OFFER_PRESETS, updateLivePreview);
 }
 
 function clearForm() {
@@ -1163,7 +1190,8 @@ function clearForm() {
   document.getElementById('productForm').reset();
   if (document.getElementById('studioProductSelect')) document.getElementById('studioProductSelect').value = '';
   if (document.getElementById('productCode')) document.getElementById('productCode').value = '';
-  syncFreeOfferControl(document.getElementById('productFreeOfferSelect'), document.getElementById('productFreeOffer'), '');
+  syncOfferControl(document.getElementById('productFreeOfferSelect'), document.getElementById('productFreeOffer'), FREE_OFFER_PRESETS, '');
+  syncOfferControl(document.getElementById('productExchangeOfferSelect'), document.getElementById('productExchangeOffer'), EXCHANGE_OFFER_PRESETS, '');
   document.getElementById('productWarranty').value = '';
   document.getElementById('formError').classList.add('hidden');
   updateLivePreview();
@@ -1187,7 +1215,7 @@ function applyEditorStyles() {
   if (modelEl) modelEl.style.fontSize = `${size}pt`;
 }
 
-['editorShowLogo', 'editorShowBrands', 'editorShowSku', 'editorShowMrp', 'editorShowOnlinePrice', 'editorShowOurPrice', 'editorShowFreeOffer', 'editorShowFeatures']
+['editorShowBrands', 'editorShowSku', 'editorShowMrp', 'editorShowOnlinePrice', 'editorShowOurPrice', 'editorShowFreeOffer', 'editorShowExchangeOffer', 'editorShowFeatures']
   .forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', updateLivePreview);
@@ -1207,13 +1235,13 @@ document.querySelectorAll('.zoom-btn').forEach(btn => {
 document.getElementById('resetBrandTemplateBtn')?.addEventListener('click', () => {
   if (document.getElementById('editorAlign')) document.getElementById('editorAlign').value = 'left';
   if (document.getElementById('editorFontSize')) document.getElementById('editorFontSize').value = '9.5';
-  if (document.getElementById('editorShowLogo')) document.getElementById('editorShowLogo').checked = true;
   if (document.getElementById('editorShowBrands')) document.getElementById('editorShowBrands').checked = true;
   if (document.getElementById('editorShowSku')) document.getElementById('editorShowSku').checked = false;
   if (document.getElementById('editorShowMrp')) document.getElementById('editorShowMrp').checked = true;
   if (document.getElementById('editorShowOnlinePrice')) document.getElementById('editorShowOnlinePrice').checked = true;
   if (document.getElementById('editorShowOurPrice')) document.getElementById('editorShowOurPrice').checked = true;
   if (document.getElementById('editorShowFreeOffer')) document.getElementById('editorShowFreeOffer').checked = true;
+  if (document.getElementById('editorShowExchangeOffer')) document.getElementById('editorShowExchangeOffer').checked = true;
   if (document.getElementById('editorShowFeatures')) document.getElementById('editorShowFeatures').checked = true;
   updateLivePreview();
   showToast('Reset Studio display defaults.', 'success');
@@ -1283,7 +1311,7 @@ document.getElementById('bulkCatalogSearch')?.addEventListener('input', renderBu
 
 function addCatalogItemToBulkQueue(p, qty = 1) {
   while (state.bulkQueue.length < 4) {
-    state.bulkQueue.push({ name: '', brand: '', model: '', mrp: '', online_price: '', store_price: '', offer_price: '', savings: 0, free_offer: '', warranty: '', qty: 1 });
+    state.bulkQueue.push({ name: '', brand: '', model: '', mrp: '', online_price: '', store_price: '', offer_price: '', savings: 0, free_offer: '', exchange_offer: '', warranty: '', qty: 1 });
   }
   const cleanQty = Math.max(1, parseInt(qty, 10) || 1);
   const existingIdx = state.bulkQueue.findIndex(q => q && q.id && q.id === p.id);
@@ -1341,7 +1369,7 @@ document.getElementById('toggleBulkPreviewBtn')?.addEventListener('click', () =>
 
 function renderBulkQueue() {
   while (state.bulkQueue.length < 4) {
-    state.bulkQueue.push({ name: '', brand: '', model: '', mrp: '', online_price: '', store_price: '', offer_price: '', savings: 0, free_offer: '', warranty: '', qty: 1 });
+    state.bulkQueue.push({ name: '', brand: '', model: '', mrp: '', online_price: '', store_price: '', offer_price: '', savings: 0, free_offer: '', exchange_offer: '', warranty: '', qty: 1 });
   }
 
   const slotsGrid = document.getElementById('fourTagSlotsGrid');
@@ -1369,9 +1397,16 @@ function renderBulkQueue() {
         <div class="slot-grid-2">
           <input type="text" class="slot-model" placeholder="Model Code (optional)" value="${escapeHtml(p.model || '')}" />
           <div>
-            <select class="slot-free-select">${buildFreeOfferOptionsHtml(p.free_offer || '')}</select>
+            <select class="slot-free-select">${buildOfferOptionsHtml(FREE_OFFER_PRESETS, '-- No Free Offer --', 'Custom Free Offer...', p.free_offer || '')}</select>
             <input type="text" class="slot-free" placeholder="Type custom offer..." value="${escapeHtml(p.free_offer || '')}" style="margin-top:0.3rem;display:none;" />
           </div>
+        </div>
+        <div class="slot-grid-2">
+          <div>
+            <select class="slot-exchange-select">${buildOfferOptionsHtml(EXCHANGE_OFFER_PRESETS, '-- No Exchange Offer --', 'Custom Exchange Offer...', p.exchange_offer || '')}</select>
+            <input type="text" class="slot-exchange" placeholder="Type exchange offer..." value="${escapeHtml(p.exchange_offer || '')}" style="margin-top:0.3rem;display:none;" />
+          </div>
+          <input type="text" class="slot-warranty" placeholder="Key Features / Warranty (optional)" value="${escapeHtml(p.warranty || '')}" />
         </div>
         <div class="slot-grid-2">
           <input type="number" class="slot-mrp" min="0" step="0.01" placeholder="M.R.P (₹)" value="${p.mrp !== '' && p.mrp !== undefined ? p.mrp : ''}" />
@@ -1381,7 +1416,6 @@ function renderBulkQueue() {
           <input type="number" class="slot-store" min="0" step="0.01" placeholder="Our Price (₹)" value="${p.store_price !== '' && p.store_price !== undefined ? p.store_price : ''}" />
           <input type="number" class="slot-offer" min="0" step="0.01" placeholder="Special Price (₹)" value="${p.offer_price !== '' && p.offer_price !== undefined ? p.offer_price : ''}" />
         </div>
-        <input type="text" class="slot-warranty" placeholder="Key Features / Warranty (optional)" value="${escapeHtml(p.warranty || '')}" />
       </div>
     `;
   }).join('');
@@ -1407,6 +1441,7 @@ function renderBulkQueue() {
         savings,
         qty,
         free_offer: card.querySelector('.slot-free').value.trim(),
+        exchange_offer: card.querySelector('.slot-exchange').value.trim(),
         warranty: card.querySelector('.slot-warranty').value.trim()
       };
       document.getElementById(`slotSavings-${idx}`).textContent = `Save: ${formatINR(savings)}`;
@@ -1414,8 +1449,12 @@ function renderBulkQueue() {
     };
     const slotFreeSel = card.querySelector('.slot-free-select');
     const slotFreeInp = card.querySelector('.slot-free');
-    syncFreeOfferControl(slotFreeSel, slotFreeInp, state.bulkQueue[idx]?.free_offer || '');
-    wireFreeOfferControl(slotFreeSel, slotFreeInp, syncSlot);
+    syncOfferControl(slotFreeSel, slotFreeInp, FREE_OFFER_PRESETS, state.bulkQueue[idx]?.free_offer || '');
+    wireOfferControl(slotFreeSel, slotFreeInp, FREE_OFFER_PRESETS, syncSlot);
+    const slotExSel = card.querySelector('.slot-exchange-select');
+    const slotExInp = card.querySelector('.slot-exchange');
+    syncOfferControl(slotExSel, slotExInp, EXCHANGE_OFFER_PRESETS, state.bulkQueue[idx]?.exchange_offer || '');
+    wireOfferControl(slotExSel, slotExInp, EXCHANGE_OFFER_PRESETS, syncSlot);
     card.querySelectorAll('input').forEach(inp => inp.addEventListener('input', syncSlot));
   });
 
@@ -1498,13 +1537,13 @@ function getTopBrandsHtml() {
 }
 
 function getTagRenderData(p, override = {}) {
-  const showLogo = override.showLogo !== undefined ? Boolean(override.showLogo) : (document.getElementById('editorShowLogo')?.checked ?? true);
   const showBrands = override.showBrands !== undefined ? Boolean(override.showBrands) : (document.getElementById('editorShowBrands')?.checked ?? true);
   const showSku = override.showSku !== undefined ? Boolean(override.showSku) : Boolean(document.getElementById('editorShowSku')?.checked);
   const showMrp = override.showMrp !== undefined ? Boolean(override.showMrp) : (document.getElementById('editorShowMrp')?.checked ?? true);
   const showOnlinePrice = override.showOnlinePrice !== undefined ? Boolean(override.showOnlinePrice) : (document.getElementById('editorShowOnlinePrice')?.checked ?? true);
   const showOurPrice = override.showOurPrice !== undefined ? Boolean(override.showOurPrice) : (document.getElementById('editorShowOurPrice')?.checked ?? true);
   const showFreeOffer = override.showFreeOffer !== undefined ? Boolean(override.showFreeOffer) : (document.getElementById('editorShowFreeOffer')?.checked ?? true);
+  const showExchangeOffer = override.showExchangeOffer !== undefined ? Boolean(override.showExchangeOffer) : (document.getElementById('editorShowExchangeOffer')?.checked ?? true);
   const showFeatures = override.showFeatures !== undefined ? Boolean(override.showFeatures) : (document.getElementById('editorShowFeatures')?.checked ?? true);
   const align = override.align || document.getElementById('editorAlign')?.value || 'left';
   const titlePt = override.titlePt || parseFloat(document.getElementById('editorFontSize')?.value) || 9.5;
@@ -1528,13 +1567,13 @@ function getTagRenderData(p, override = {}) {
 
   return {
     theme: { primary: '#172554' },
-    showLogo,
     showBrands,
     showSku,
     showMrp,
     showOnlinePrice,
     showOurPrice,
     showFreeOffer,
+    showExchangeOffer,
     showFeatures,
     align,
     titlePt,
@@ -1554,6 +1593,7 @@ function getTagRenderData(p, override = {}) {
     ourText: store > 0 ? formatINR(store) : '—',
     specialText: offer > 0 ? `${formatINR(offer)}/-` : '—',
     freeOffer: showFreeOffer ? String(p.free_offer || '').trim() : '',
+    exchangeOffer: showExchangeOffer ? String(p.exchange_offer || '').trim() : '',
     features: showFeatures ? String(p.warranty || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean) : []
   };
 }
@@ -1571,10 +1611,9 @@ function buildTagHtml(p, idAttr = '', override = {}) {
   return `
     <div ${idPart} class="price-tag tpl-showroom-slip">
       <div class="slip-inner-frame">
-        ${(d.showLogo || d.showBrands) ? `
+        ${d.showBrands ? `
           <div class="slip-top-header">
-            ${d.showLogo ? '<div class="slip-logo-bar"><img src="/logo.png" alt="Universal Electronics &amp; Furniture" class="slip-shop-logo" /></div>' : ''}
-            ${d.showBrands ? getTopBrandsHtml() : ''}
+            ${getTopBrandsHtml()}
           </div>
         ` : ''}
 
@@ -1624,6 +1663,14 @@ function buildTagHtml(p, idAttr = '', override = {}) {
               <span class="slip-kv-lbl">Free Offer</span>
               <span class="slip-kv-col">:</span>
               <div class="slip-kv-val${alignCls}"><span class="slip-offer-badge">${escapeHtml(d.freeOffer)}</span></div>
+            </div>
+          ` : ''}
+
+          ${d.showExchangeOffer ? `
+            <div class="slip-kv-row">
+              <span class="slip-kv-lbl">Exchange Offer</span>
+              <span class="slip-kv-col">:</span>
+              <div class="slip-kv-val${!d.exchangeOffer ? ' is-placeholder' : ''}${alignCls}">${d.exchangeOffer ? `<span class="slip-exchange-badge">${escapeHtml(d.exchangeOffer)}</span>` : '—'}</div>
             </div>
           ` : ''}
 
@@ -1689,6 +1736,7 @@ async function logBatchRecord({ batch_name, action_type, sheet_layout, template_
     brand: String(it.brand || ''),
     model: String(it.model || ''),
     free_offer: String(it.free_offer || ''),
+    exchange_offer: String(it.exchange_offer || ''),
     warranty: String(it.warranty || ''),
     product_code: String(it.product_code || it.sku || ''),
     qty: Math.max(1, Number(it.qty || 1)),
@@ -1849,47 +1897,28 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
 
   let curY = fT + 22;
 
-  // Header Section: Vivid Full-Color Shop Logo + Full-Color 3-row Brand Logos SVG
-  if (d.showLogo) {
-    const logoImg = await loadImg('/logo.png');
-    if (logoImg) {
-      const sc = Math.min(640 / logoImg.width, 118 / logoImg.height);
-      const dw = logoImg.width * sc, dh = logoImg.height * sc;
-      ctx.drawImage(logoImg, (W - dw) / 2, curY + Math.max(0, (118 - dh) / 2), dw, dh);
-    }
-    curY += 128;
-  }
-
+  // Header Section: Full-Color 3-row Brand Logos SVG (shop name removed per store preference)
   if (d.showBrands) {
     const brandsImg = await loadSvgSafe('/brand-logos.svg');
-    const targetW = fW - 56;
-    const sc = brandsImg ? Math.min(targetW / (brandsImg.width || 680), 160 / (brandsImg.height || 140)) : (targetW / 680);
+    const targetW = fW - 44;
+    const sc = brandsImg ? Math.min(targetW / (brandsImg.width || 680), 178 / (brandsImg.height || 140)) : (targetW / 680);
     const dw = (brandsImg?.width || 680) * sc;
     const dh = (brandsImg?.height || 140) * sc;
     ctx.fillStyle = '#F8FAFC';
-    ctx.fillRect(fL + 10, curY, fW - 20, dh + 14);
-    ctx.strokeStyle = '#DBEAFE';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(fL + 10, curY);
-    ctx.lineTo(fR - 10, curY);
-    ctx.stroke();
+    ctx.fillRect(fL + 10, curY - 4, fW - 20, dh + 14);
     if (brandsImg) {
-      ctx.drawImage(brandsImg, (W - dw) / 2, curY + 7, dw, dh);
+      ctx.drawImage(brandsImg, (W - dw) / 2, curY + 3, dw, dh);
     }
-    curY += Math.round(dh) + 20;
-  }
-
-  if (d.showLogo || d.showBrands) {
+    curY += Math.round(dh) + 18;
     ctx.strokeStyle = NAVY;
     ctx.lineWidth = 4.5;
     ctx.beginPath();
     ctx.moveTo(fL, curY);
     ctx.lineTo(fR, curY);
     ctx.stroke();
-    curY += 48;
+    curY += 46;
   } else {
-    curY += 32;
+    curY += 28;
   }
 
   // Product Details Section (Left-aligned full-color specification table)
@@ -1924,8 +1953,8 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
   };
 
   const lblX = fL + 30;
-  const colX = fL + 286;
-  const valX = fL + 318;
+  const colX = fL + 305;
+  const valX = fL + 335;
   const valW = fR - valX - 28;
   const footTop = fB - 166;
 
@@ -2091,6 +2120,34 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     ctx.fillStyle = TEAL;
     ctx.textAlign = 'center';
     ctx.fillText(d.freeOffer, fx + fw / 2, curY, fw - 16);
+    curY += 20;
+    drawRowRule(curY);
+    curY += 48;
+  }
+
+  // Exchange Offer
+  if (d.showExchangeOffer && curY < footTop - 56) {
+    drawKvLabel('Exchange Offer', curY);
+    if (d.exchangeOffer) {
+      ctx.font = '800 24px sans-serif';
+      const ew = Math.min(ctx.measureText(d.exchangeOffer).width + 28, valW);
+      const ex = d.align === 'center' ? valX + (valW - ew) / 2 : valX;
+      ctx.fillStyle = '#FEF3C7';
+      ctx.strokeStyle = '#FCD34D';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(ex, curY - 26, ew, 36, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#92400E';
+      ctx.textAlign = 'center';
+      ctx.fillText(d.exchangeOffer, ex + ew / 2, curY, ew - 16);
+    } else {
+      ctx.fillStyle = MUTED;
+      ctx.font = '600 27px sans-serif';
+      ctx.textAlign = d.align === 'center' ? 'center' : 'left';
+      ctx.fillText('—', d.align === 'center' ? valX + valW / 2 : valX, curY);
+    }
     curY += 20;
     drawRowRule(curY);
     curY += 48;
@@ -2538,6 +2595,7 @@ function expandBatchItems(items) {
       brand: i.brand || '',
       model: i.model || '',
       free_offer: i.free_offer || '',
+      exchange_offer: i.exchange_offer || '',
       warranty: i.warranty || '',
       mrp: i.mrp,
       online_price: i.online_price || 0,
@@ -2600,6 +2658,7 @@ document.getElementById('csvImportInput').addEventListener('change', (e) => {
     const iStock = colIdx(['stock_qty', 'stock']);
     const iReorder = colIdx(['reorder_level']);
     const iFree = colIdx(['free_offer']);
+    const iExchange = colIdx(['exchange_offer']);
     const iWar = colIdx(['warranty', 'key_features']);
 
     const items = [];
@@ -2620,6 +2679,7 @@ document.getElementById('csvImportInput').addEventListener('change', (e) => {
         stock_qty: iStock !== -1 ? (Number(cols[iStock]) || 0) : 0,
         reorder_level: iReorder !== -1 ? (Number(cols[iReorder]) || 2) : 2,
         free_offer: iFree !== -1 ? (cols[iFree] || '') : '',
+        exchange_offer: iExchange !== -1 ? (cols[iExchange] || '') : '',
         warranty: iWar !== -1 ? (cols[iWar] || '') : (cols[6] || '')
       });
     }
@@ -2644,9 +2704,9 @@ document.getElementById('confirmCsvImportBtn').addEventListener('click', async (
 
 document.getElementById('exportCsvBtn').addEventListener('click', async () => {
   const allProducts = await api('/api/products?status=all');
-  const header = 'product_code,name,brand,model,category,mrp,online_price,store_price,offer_price,stock_qty,free_offer,warranty,active\n';
+  const header = 'product_code,name,brand,model,category,mrp,online_price,store_price,offer_price,stock_qty,free_offer,exchange_offer,warranty,active\n';
   const rows = allProducts.map(p =>
-    [p.product_code, p.name, p.brand, p.model, p.category || '', p.mrp, p.online_price || 0, p.store_price, p.offer_price, p.stock_qty ?? 0, p.free_offer || '', p.warranty || '', p.active ?? 1]
+    [p.product_code, p.name, p.brand, p.model, p.category || '', p.mrp, p.online_price || 0, p.store_price, p.offer_price, p.stock_qty ?? 0, p.free_offer || '', p.exchange_offer || '', p.warranty || '', p.active ?? 1]
       .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')
   ).join('\n');
   const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8' });
