@@ -1605,7 +1605,8 @@ function buildTagHtml(p, idAttr = '', override = {}) {
   const d = getTagRenderData(p, override);
   const idPart = idAttr ? `id="${idAttr}"` : '';
   const alignCls = d.align === 'center' ? ' align-center' : '';
-  const isCompactSpecial = d.specialText.length >= 9;
+  const isCompactSpecial = d.specialText.length >= 9 && d.specialText.length < 12;
+  const isUltraCompactSpecial = d.specialText.length >= 12;
 
   const hasMrp = d.showMrp && d.mrp > 0;
   const hasOnline = d.showOnlinePrice && d.online > 0;
@@ -1709,7 +1710,7 @@ function buildTagHtml(p, idAttr = '', override = {}) {
               <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
               <line x1="7" y1="7" x2="7.01" y2="7"/>
             </svg>
-            <span class="slip-box-price${d.offer <= 0 ? ' is-empty' : ''}${isCompactSpecial ? ' compact' : ''}">${d.offer > 0 ? escapeHtml(d.specialText) : '—'}</span>
+            <span class="slip-box-price${d.offer <= 0 ? ' is-empty' : ''}${isCompactSpecial ? ' compact' : ''}${isUltraCompactSpecial ? ' ultra-compact' : ''}">${d.offer > 0 ? escapeHtml(d.specialText) : '—'}</span>
           </div>
         </div>
       </div>
@@ -2277,27 +2278,36 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
   ctx.fillStyle = GOLD;
   ctx.fillRect(fL, footTop, fW, 7.5);
 
+  // Right White Box + Gold Border + Royal Blue Price-Tag Icon + Bold Navy Price Text
+  const boxW = 350, boxH = 104;
+  const boxX = fR - 22 - boxW, boxY = footTop + 31;
+  const maxSaveW = boxX - lblX - 18;
+
   ctx.textAlign = 'left';
   ctx.fillStyle = '#FEF3C7';
-  ctx.font = '800 29px sans-serif';
+  ctx.font = '800 28px sans-serif';
   ctx.fillText('Special Price :', lblX, d.savings > 0 ? footTop + 60 : footTop + 92);
 
   if (d.savings > 0) {
     const saveText = `SAVE ${formatINR(d.savings)}${d.pctOff > 0 ? ` • ${d.pctOff}% OFF` : ''}`;
-    ctx.font = '900 21px sans-serif';
-    const sw = Math.min(ctx.measureText(saveText).width + 34, 370);
+    let savePx = 19;
+    ctx.font = `900 ${savePx}px sans-serif`;
+    while (ctx.measureText(saveText).width + 26 > maxSaveW && savePx > 13) {
+      savePx -= 1;
+      ctx.font = `900 ${savePx}px sans-serif`;
+    }
+    const sw = Math.min(ctx.measureText(saveText).width + 26, maxSaveW);
     ctx.fillStyle = GOLD;
     ctx.beginPath();
-    ctx.roundRect(lblX, footTop + 82, sw, 42, 21);
+    ctx.roundRect(lblX, footTop + 82, sw, 40, 14);
     ctx.fill();
     ctx.fillStyle = DARK;
     ctx.textAlign = 'center';
-    ctx.fillText(saveText, lblX + sw / 2, footTop + 110, sw - 20);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(saveText, lblX + sw / 2, footTop + 103, sw - 14);
+    ctx.textBaseline = 'alphabetic';
   }
 
-  // Right White Box + Gold Border + Royal Blue Price-Tag Icon + Bold Navy Price Text
-  const boxW = 356, boxH = 104;
-  const boxX = fR - 26 - boxW, boxY = footTop + 31;
   ctx.fillStyle = '#FFFFFF';
   ctx.strokeStyle = GOLD;
   ctx.lineWidth = 4;
@@ -2308,8 +2318,8 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
 
   // Small crisp tag icon inside left of white box
   ctx.save();
-  ctx.translate(boxX + 20, boxY + 34);
-  ctx.scale(1.5, 1.5);
+  ctx.translate(boxX + 18, boxY + 35);
+  ctx.scale(1.45, 1.45);
   ctx.strokeStyle = BLUE;
   ctx.lineWidth = 2.2;
   ctx.lineJoin = 'round';
@@ -2327,7 +2337,7 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
   ctx.fill();
   ctx.restore();
 
-  const textAreaX = boxX + 64;
+  const textAreaX = boxX + 56;
   const textAreaW = boxX + boxW - textAreaX - 14;
   let spPx = 44;
   ctx.font = `900 ${spPx}px sans-serif`;

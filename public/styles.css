@@ -1704,7 +1704,6 @@ body {
   font-size: 7.4pt;
   font-weight: 700;
   color: #2563EB;
-  margin-top: 0.5mm;
   letter-spacing: 0.02em;
 }
 
@@ -1724,6 +1723,7 @@ body {
 
 .slip-offer-badge {
   display: inline-block;
+  max-width: 100%;
   background: #CCFBF1;
   color: #0F766E;
   border: 1px solid #99F6E4;
@@ -1736,6 +1736,7 @@ body {
 
 .slip-exchange-badge {
   display: inline-block;
+  max-width: 100%;
   background: #FEF3C7;
   color: #92400E;
   border: 1px solid #FCD34D;
@@ -1757,14 +1758,27 @@ body {
 }
 
 .slip-feat-item {
+  position: relative;
+  padding-left: 2.3mm;
   white-space: normal;
   word-break: break-word;
   overflow: visible;
 }
 
 .slip-feat-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
   color: #2563EB;
   font-weight: 900;
+}
+
+.slip-kv-val.align-center .slip-feat-item {
+  padding-left: 0;
+}
+
+.slip-kv-val.align-center .slip-feat-dot {
+  position: static;
   margin-right: 0.8mm;
 }
 
@@ -1799,11 +1813,11 @@ body {
 .slip-special-footer {
   background: #172554;
   border-top: 2.5px solid #F59E0B;
-  padding: 2.5mm 2.8mm;
+  padding: 2mm 2.2mm;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 2mm;
+  gap: 1.6mm;
   flex-shrink: 0;
 }
 
@@ -1811,13 +1825,16 @@ body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1.2mm;
+  justify-content: center;
+  gap: 1mm;
   line-height: 1.05;
+  flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
 }
 
 .slip-sp-label {
-  font-size: 8.6pt;
+  font-size: 7.8pt;
   font-weight: 800;
   color: #FEF3C7;
   white-space: nowrap;
@@ -1825,38 +1842,42 @@ body {
 
 .slip-sp-save {
   display: inline-block;
+  max-width: 100%;
   background: #F59E0B;
   color: #0F172A;
-  padding: 1.5px 6px;
-  border-radius: 999px;
-  font-size: 6pt;
+  padding: 1.5px 5px;
+  border-radius: 6px;
+  font-size: 5.2pt;
   font-weight: 900;
   letter-spacing: 0.01em;
-  white-space: nowrap;
+  line-height: 1.15;
+  white-space: normal;
+  text-align: left;
 }
 
 .slip-price-box {
   background: #FFFFFF;
   border: 1.5px solid #F59E0B;
   border-radius: 4px;
-  padding: 1.8mm 2.4mm;
-  min-width: 30mm;
+  padding: 1.6mm 1.9mm;
+  min-width: 26mm;
+  max-width: 32mm;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 1.3mm;
+  gap: 1mm;
   flex-shrink: 0;
 }
 
 .slip-tag-icon {
-  width: 11px;
-  height: 11px;
+  width: 9.5px;
+  height: 9.5px;
   color: #2563EB;
   flex-shrink: 0;
 }
 
 .slip-box-price {
-  font-size: 12pt;
+  font-size: 11pt;
   font-weight: 900;
   letter-spacing: -0.02em;
   color: #172554;
@@ -1870,7 +1891,11 @@ body {
 }
 
 .slip-box-price.compact {
-  font-size: 10pt;
+  font-size: 9pt;
+}
+
+.slip-box-price.ultra-compact {
+  font-size: 8pt;
 }
 
 /* Toast & Status Badges */

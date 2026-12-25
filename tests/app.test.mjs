@@ -539,6 +539,7 @@ test('Price Tag PDF Dimensions, A4 Layouts, Indian Words & Invoice Design Constr
   const slipCssSlice = stylesCss.slice(stylesCss.indexOf('.tpl-showroom-slip'));
   assert.ok(!slipCssSlice.includes('text-overflow: ellipsis'), 'Key Features must wrap without ellipsis truncation');
   assert.ok(!slipCssSlice.includes('-webkit-line-clamp'), 'Product Name must wrap without line-clamp ellipsis');
+  assert.ok(slipCssSlice.includes('flex: 1 1 auto;') && slipCssSlice.includes('max-width: 100%;'), 'Footer savings badge must fit cleanly alongside right price box without overlap');
   const emptyTagHtml = tagCtx.buildTagHtml({ name: 'Test Product', brand: '', mrp: 20000, online_price: 0, store_price: 0, offer_price: 0 });
   assert.ok(!emptyTagHtml.includes('/logo.png') && emptyTagHtml.includes('/brand-logos.svg'), 'Price tag must remove shop name/logo while keeping vector brand logos SVG');
   assert.ok(emptyTagHtml.includes('slip-inner-frame') && emptyTagHtml.includes('slip-price-box') && emptyTagHtml.includes('slip-tag-icon'), 'Price tag must include Navy frame and footer white price box with icon');
