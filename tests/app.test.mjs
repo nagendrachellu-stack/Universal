@@ -534,21 +534,25 @@ test('Price Tag PDF Dimensions, A4 Layouts, Indian Words & Invoice Design Constr
   vm.runInNewContext(appJs.slice(tplStart, tplEnd), tagCtx);
 
   assert.ok(indexHtml.includes('id="productFreeOfferSelect"') && indexHtml.includes('id="productExchangeOfferSelect"'), 'Studio must include Free Offer and Exchange Offer dropdown selectors');
+  assert.ok(indexHtml.includes('id="editorFontSize" min="6.5" max="10.5" step="0.5" value="7.5"'), 'Default Product Name font size must be reduced to 7.5pt');
   assert.ok(!indexHtml.includes('id="editorShowLogo"'), 'Shop name/logo toggle must be removed from Price Tag Studio');
+  const slipCssSlice = stylesCss.slice(stylesCss.indexOf('.tpl-showroom-slip'));
+  assert.ok(!slipCssSlice.includes('text-overflow: ellipsis'), 'Key Features must wrap without ellipsis truncation');
+  assert.ok(!slipCssSlice.includes('-webkit-line-clamp'), 'Product Name must wrap without line-clamp ellipsis');
   const emptyTagHtml = tagCtx.buildTagHtml({ name: 'Test Product', brand: '', mrp: 20000, online_price: 0, store_price: 0, offer_price: 0 });
   assert.ok(!emptyTagHtml.includes('/logo.png') && emptyTagHtml.includes('/brand-logos.svg'), 'Price tag must remove shop name/logo while keeping vector brand logos SVG');
   assert.ok(emptyTagHtml.includes('slip-inner-frame') && emptyTagHtml.includes('slip-price-box') && emptyTagHtml.includes('slip-tag-icon'), 'Price tag must include Navy frame and footer white price box with icon');
   assert.ok(!emptyTagHtml.includes('₹0'), 'Empty prices must never display ₹0');
   assert.ok(!emptyTagHtml.includes('SAVE'), 'SAVE pill must not render when offer_price is 0');
   assert.ok(!emptyTagHtml.includes('Free Offer'), 'Free Offer row must stay hidden unless an offer is selected');
-  for (const rowLabel of ['Company', 'Model', 'M.R.P', 'Online Price', 'Our Price', 'Exchange Offer', 'Key Features']) {
+  for (const rowLabel of ['Company', 'Product Name', 'Model', 'M.R.P', 'Online Price', 'Our Price', 'Exchange Offer', 'Key Features']) {
     assert.ok(emptyTagHtml.includes(rowLabel), `Shop-fill row ${rowLabel} must stay neatly formatted in preview`);
   }
   assert.ok(emptyTagHtml.includes('has-strike'), 'MRP > 0 must keep strikethrough');
   const fullTagHtml = tagCtx.buildTagHtml({
     product_code: 'SAM-43D4098',
     brand: 'SAMSUNG',
-    name: 'Samsung 43" inch TV',
+    name: 'Samsung 43" Crystal 4K UHD Smart LED TV with Voice Remote',
     model: 'UA43D4098',
     mrp: 48000,
     online_price: 46500,
@@ -556,8 +560,12 @@ test('Price Tag PDF Dimensions, A4 Layouts, Indian Words & Invoice Design Constr
     offer_price: 44000,
     free_offer: '',
     exchange_offer: 'Up to ₹5,000 Off',
-    warranty: '3 Years Warranty'
+    warranty: '3 Years Comprehensive Product Warranty\n10 Years Digital Inverter Compressor Coverage with Stabilizer Free Operation'
   }, '', { showSku: true });
+  assert.ok(fullTagHtml.includes('is-product') && fullTagHtml.includes('is-model'), 'Product Name and Model must be rendered in separate rows');
+  assert.ok(!fullTagHtml.includes('...'), 'Long Product Name and Key Features must not be truncated with ellipsis');
+  assert.ok(fullTagHtml.includes('Samsung 43&quot; Crystal 4K UHD Smart LED TV with Voice Remote') || fullTagHtml.includes('Samsung 43" Crystal 4K UHD Smart LED TV with Voice Remote'));
+  assert.ok(fullTagHtml.includes('10 Years Digital Inverter Compressor Coverage with Stabilizer Free Operation'));
   assert.ok(fullTagHtml.includes('slip-barcode-bars') && fullTagHtml.includes('SAM-43D4098'));
   assert.ok(!fullTagHtml.includes('Free Offer'), 'Blank free_offer must not appear on tag');
   assert.ok(fullTagHtml.includes('Exchange Offer') && fullTagHtml.includes('Up to ₹5,000 Off') && fullTagHtml.includes('slip-exchange-badge'));

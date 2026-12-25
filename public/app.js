@@ -1203,7 +1203,7 @@ document.getElementById('productForm').addEventListener('submit', (e) => e.preve
 // Live Editor Controls
 function applyEditorStyles() {
   const tag = document.getElementById('livePriceTag');
-  const size = parseFloat(document.getElementById('editorFontSize')?.value) || 9.5;
+  const size = parseFloat(document.getElementById('editorFontSize')?.value) || 7.5;
   const sizeLbl = document.getElementById('editorFontSizeVal');
   if (sizeLbl) sizeLbl.textContent = String(size);
   if (!tag) return;
@@ -1211,8 +1211,8 @@ function applyEditorStyles() {
   tag.querySelectorAll('.slip-kv-val').forEach(el => {
     el.classList.toggle('align-center', align === 'center');
   });
-  const modelEl = tag.querySelector('.slip-kv-val.is-model');
-  if (modelEl) modelEl.style.fontSize = `${size}pt`;
+  const productEl = tag.querySelector('.slip-kv-val.is-product') || tag.querySelector('.slip-kv-val.is-model');
+  if (productEl) productEl.style.fontSize = `${size}pt`;
 }
 
 ['editorShowBrands', 'editorShowSku', 'editorShowMrp', 'editorShowOnlinePrice', 'editorShowOurPrice', 'editorShowFreeOffer', 'editorShowExchangeOffer', 'editorShowFeatures']
@@ -1234,7 +1234,7 @@ document.querySelectorAll('.zoom-btn').forEach(btn => {
 
 document.getElementById('resetBrandTemplateBtn')?.addEventListener('click', () => {
   if (document.getElementById('editorAlign')) document.getElementById('editorAlign').value = 'left';
-  if (document.getElementById('editorFontSize')) document.getElementById('editorFontSize').value = '9.5';
+  if (document.getElementById('editorFontSize')) document.getElementById('editorFontSize').value = '7.5';
   if (document.getElementById('editorShowBrands')) document.getElementById('editorShowBrands').checked = true;
   if (document.getElementById('editorShowSku')) document.getElementById('editorShowSku').checked = false;
   if (document.getElementById('editorShowMrp')) document.getElementById('editorShowMrp').checked = true;
@@ -1546,14 +1546,17 @@ function getTagRenderData(p, override = {}) {
   const showExchangeOffer = override.showExchangeOffer !== undefined ? Boolean(override.showExchangeOffer) : (document.getElementById('editorShowExchangeOffer')?.checked ?? true);
   const showFeatures = override.showFeatures !== undefined ? Boolean(override.showFeatures) : (document.getElementById('editorShowFeatures')?.checked ?? true);
   const align = override.align || document.getElementById('editorAlign')?.value || 'left';
-  const titlePt = override.titlePt || parseFloat(document.getElementById('editorFontSize')?.value) || 9.5;
+  const titlePt = override.titlePt || parseFloat(document.getElementById('editorFontSize')?.value) || 7.5;
 
   const brand = String(p.brand || '').trim();
   const rawName = String(p.name || '').trim();
   const rawModel = String(p.model || '').trim();
-  const isPlaceholder = !rawName && !rawModel;
-  const title = rawName || rawModel || 'Model / Product Name';
-  const modelCode = rawName && rawModel ? rawModel : '';
+  const isPlaceholder = !rawName;
+  const title = rawName || 'Product Name';
+  const effectiveTitlePt = title.length > 90
+    ? Math.max(6.2, titlePt - 1.2)
+    : (title.length > 55 ? Math.max(6.5, titlePt - 0.7) : titlePt);
+  const modelCode = rawModel;
   const skuCode = String(p.product_code || p.sku || '').trim();
 
   const mrp = Math.max(0, Number(p.mrp) || 0);
@@ -1576,7 +1579,7 @@ function getTagRenderData(p, override = {}) {
     showExchangeOffer,
     showFeatures,
     align,
-    titlePt,
+    titlePt: effectiveTitlePt,
     brand,
     title,
     isPlaceholder,
@@ -1625,11 +1628,18 @@ function buildTagHtml(p, idAttr = '', override = {}) {
           </div>
 
           <div class="slip-kv-row">
+            <span class="slip-kv-lbl">Product Name</span>
+            <span class="slip-kv-col">:</span>
+            <div class="slip-kv-val is-product${d.isPlaceholder ? ' is-placeholder' : ''}${alignCls}" style="font-size:${d.titlePt}pt;">
+              ${escapeHtml(d.title)}
+            </div>
+          </div>
+
+          <div class="slip-kv-row">
             <span class="slip-kv-lbl">Model</span>
             <span class="slip-kv-col">:</span>
-            <div class="slip-kv-val is-model${d.isPlaceholder ? ' is-placeholder' : ''}${alignCls}" style="font-size:${d.titlePt}pt;">
-              ${escapeHtml(d.title)}
-              ${d.modelCode ? `<div class="slip-model-sub">${escapeHtml(d.modelCode)}</div>` : ''}
+            <div class="slip-kv-val is-model${d.modelCode ? '' : ' is-placeholder'}${alignCls}">
+              ${d.modelCode ? `<span class="slip-model-sub">${escapeHtml(d.modelCode)}</span>` : '—'}
               ${d.showSku && d.skuCode ? getBarcodePatternHtml(d.skuCode) : ''}
             </div>
           </div>
@@ -1681,7 +1691,7 @@ function buildTagHtml(p, idAttr = '', override = {}) {
               <div class="slip-kv-val${alignCls}">
                 <div class="slip-feat-lines">
                   ${d.features.length
-                    ? d.features.slice(0, 4).map(line => `<div class="slip-feat-item"><span class="slip-feat-dot">&bull;</span>${escapeHtml(line)}</div>`).join('')
+                    ? d.features.map(line => `<div class="slip-feat-item"><span class="slip-feat-dot">&bull;</span>${escapeHtml(line)}</div>`).join('')
                     : '<div class="slip-feat-item is-placeholder"><span class="slip-feat-dot">&bull;</span>—</div>'}
                 </div>
               </div>
@@ -1916,36 +1926,56 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
     ctx.moveTo(fL, curY);
     ctx.lineTo(fR, curY);
     ctx.stroke();
-    curY += 46;
+    curY += 38;
   } else {
-    curY += 28;
+    curY += 24;
   }
 
   // Product Details Section (Left-aligned full-color specification table)
-  const drawWrappedText = (text, x, startY, maxW, lineH, maxLines, alignMode) => {
-    const words = String(text).split(/\s+/);
+  const wrapTextLines = (text, maxW) => {
+    const words = String(text || '').split(/\s+/).filter(Boolean);
+    if (!words.length) return [''];
     const out = [];
     let line = '';
+    const pushLongToken = (token) => {
+      let chunk = '';
+      for (const ch of token) {
+        if (ctx.measureText(chunk + ch).width <= maxW) {
+          chunk += ch;
+        } else {
+          if (chunk) out.push(chunk);
+          chunk = ch;
+        }
+      }
+      return chunk;
+    };
     for (const w of words) {
       const test = line ? `${line} ${w}` : w;
       if (ctx.measureText(test).width <= maxW) {
         line = test;
       } else {
-        if (line) out.push(line);
-        line = w;
+        if (line) {
+          out.push(line);
+          line = '';
+        }
+        if (ctx.measureText(w).width <= maxW) {
+          line = w;
+        } else {
+          line = pushLongToken(w);
+        }
       }
     }
     if (line) out.push(line);
-    const clipped = out.slice(0, maxLines);
-    if (out.length > maxLines && clipped.length) {
-      let last = clipped[clipped.length - 1];
-      while (last.length > 3 && ctx.measureText(`${last}...`).width > maxW) last = last.slice(0, -1);
-      clipped[clipped.length - 1] = `${last}...`;
-    }
+    return out.length ? out : [''];
+  };
+
+  const drawWrappedText = (text, x, startY, maxW, lineH, maxLines, alignMode) => {
+    const lines = wrapTextLines(text, maxW);
+    const out = (maxLines && maxLines > 0) ? lines.slice(0, maxLines) : lines;
     ctx.textAlign = alignMode === 'center' ? 'center' : 'left';
     const tx = alignMode === 'center' ? x + maxW / 2 : x;
     let y = startY;
-    for (const ln of clipped) {
+    for (const ln of out) {
       ctx.fillText(ln, tx, y);
       y += lineH;
     }
@@ -1970,7 +2000,7 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
   const drawKvLabel = (lbl, y) => {
     ctx.textAlign = 'left';
     ctx.fillStyle = SLATE;
-    ctx.font = '700 26px sans-serif';
+    ctx.font = '700 24px sans-serif';
     ctx.fillText(lbl, lblX, y);
     ctx.fillStyle = '#64748B';
     ctx.fillText(':', colX, y);
@@ -1979,15 +2009,15 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
   // Company
   drawKvLabel('Company', curY);
   if (d.brand) {
-    ctx.font = '800 27px sans-serif';
+    ctx.font = '800 25px sans-serif';
     const bTxt = d.brand.toUpperCase();
-    const bw = Math.min(ctx.measureText(bTxt).width + 32, valW);
+    const bw = Math.min(ctx.measureText(bTxt).width + 30, valW);
     const bx = d.align === 'center' ? valX + (valW - bw) / 2 : valX;
     ctx.fillStyle = '#EFF6FF';
     ctx.strokeStyle = '#BFDBFE';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.roundRect(bx, curY - 28, bw, 38, 7);
+    ctx.roundRect(bx, curY - 25, bw, 34, 7);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = NAVY;
@@ -1996,183 +2026,248 @@ async function renderTagToCanvas(p, resScale = 1, override = {}) {
   } else {
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
     ctx.fillStyle = MUTED;
-    ctx.font = '600 27px sans-serif';
+    ctx.font = '600 25px sans-serif';
     ctx.fillText('—', d.align === 'center' ? valX + valW / 2 : valX, curY);
   }
-  curY += 20;
+  curY += 16;
   drawRowRule(curY);
-  curY += 48;
+  curY += 40;
 
-  // Model (+ Royal Blue subtext modelCode below + optional SKU)
-  drawKvLabel('Model', curY);
-  const titlePx = Math.round(d.titlePt * 3.05);
+  // Product Name (Separate row, wrapped completely without ellipsis)
+  drawKvLabel('Product Name', curY);
+  const titlePx = Math.round(d.titlePt * 3.15);
+  const nameLineH = Math.round(titlePx * 1.18);
   ctx.fillStyle = d.isPlaceholder ? MUTED : DARK;
   ctx.font = `${d.isPlaceholder ? '600' : '800'} ${titlePx}px sans-serif`;
-  const nextY = drawWrappedText(d.title, valX, curY, valW, Math.round(titlePx * 1.18), 2, d.align);
-  let subY = nextY - Math.round(titlePx * 0.25);
+  const nextNameY = drawWrappedText(d.title, valX, curY, valW, nameLineH, 6, d.align);
+  curY = nextNameY - nameLineH + 16;
+  drawRowRule(curY);
+  curY += 38;
 
+  // Model (Separate row below Product Name + optional SKU barcode)
+  drawKvLabel('Model', curY);
+  let modelLastBaseY = curY;
   if (d.modelCode) {
     ctx.fillStyle = BLUE;
-    ctx.font = '700 24px sans-serif';
+    ctx.font = '700 23px sans-serif';
+    const nextModelY = drawWrappedText(d.modelCode, valX, curY, valW, 28, 3, d.align);
+    modelLastBaseY = nextModelY - 28;
+  } else {
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
-    ctx.fillText(d.modelCode, d.align === 'center' ? valX + valW / 2 : valX, subY + 12, valW);
-    subY += 32;
+    ctx.fillStyle = MUTED;
+    ctx.font = '600 25px sans-serif';
+    ctx.fillText('—', d.align === 'center' ? valX + valW / 2 : valX, curY);
   }
   if (d.showSku && d.skuCode) {
     const codeText = d.skuCode;
     const barCount = Math.min(codeText.length * 2, 16);
     let bx = valX;
+    const skuY = modelLastBaseY + 12;
     ctx.fillStyle = '#1E293B';
     for (let i = 0; i < barCount; i++) {
       const ch = codeText.charCodeAt(i % codeText.length);
       const bw = ch % 2 === 0 ? 4 : 6;
-      ctx.fillRect(bx, subY + 4, bw, 22);
+      ctx.fillRect(bx, skuY, bw, 20);
       bx += bw + 4;
     }
     ctx.textAlign = 'left';
     ctx.fillStyle = SLATE;
-    ctx.font = '700 19px monospace';
-    ctx.fillText(codeText, bx + 10, subY + 22);
-    subY += 32;
+    ctx.font = '700 18px monospace';
+    ctx.fillText(codeText, bx + 10, skuY + 17);
+    curY = skuY + 28;
+  } else {
+    curY = modelLastBaseY + 16;
   }
-  curY = subY + 18;
   drawRowRule(curY);
-  curY += 48;
+  curY += 38;
 
   // M.R.P (Red Strikethrough)
-  if (d.showMrp && curY < footTop - 56) {
+  if (d.showMrp && curY < footTop - 48) {
     drawKvLabel('M.R.P', curY);
     const mx = d.align === 'center' ? valX + valW / 2 : valX;
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
     if (d.mrp > 0) {
       ctx.fillStyle = '#64748B';
-      ctx.font = '700 29px sans-serif';
+      ctx.font = '700 26px sans-serif';
       ctx.fillText(d.mrpText, mx, curY);
       const mw = ctx.measureText(d.mrpText).width;
       const sx = d.align === 'center' ? mx - mw / 2 : mx;
       ctx.strokeStyle = RED;
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
-      ctx.moveTo(sx - 4, curY - 9);
-      ctx.lineTo(sx + mw + 4, curY - 9);
+      ctx.moveTo(sx - 4, curY - 8);
+      ctx.lineTo(sx + mw + 4, curY - 8);
       ctx.stroke();
     } else {
       ctx.fillStyle = MUTED;
-      ctx.font = '600 27px sans-serif';
+      ctx.font = '600 25px sans-serif';
       ctx.fillText('—', mx, curY);
     }
-    curY += 20;
+    curY += 16;
     drawRowRule(curY);
-    curY += 48;
+    curY += 40;
   }
 
   // Online Price
-  if (d.showOnlinePrice && curY < footTop - 56) {
+  if (d.showOnlinePrice && curY < footTop - 48) {
     drawKvLabel('Online Price', curY);
     const onx = d.align === 'center' ? valX + valW / 2 : valX;
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
     if (d.online > 0) {
       ctx.fillStyle = DARK;
-      ctx.font = '700 29px sans-serif';
+      ctx.font = '700 26px sans-serif';
       ctx.fillText(d.onlineText, onx, curY);
     } else {
       ctx.fillStyle = MUTED;
-      ctx.font = '600 27px sans-serif';
+      ctx.font = '600 25px sans-serif';
       ctx.fillText('—', onx, curY);
     }
-    curY += 20;
+    curY += 16;
     drawRowRule(curY);
-    curY += 48;
+    curY += 40;
   }
 
   // Our Price
-  if (d.showOurPrice && curY < footTop - 56) {
+  if (d.showOurPrice && curY < footTop - 48) {
     drawKvLabel('Our Price', curY);
     const ox = d.align === 'center' ? valX + valW / 2 : valX;
     ctx.textAlign = d.align === 'center' ? 'center' : 'left';
     if (d.store > 0) {
       ctx.fillStyle = NAVY;
-      ctx.font = '800 30px sans-serif';
+      ctx.font = '800 27px sans-serif';
       ctx.fillText(d.ourText, ox, curY);
     } else {
       ctx.fillStyle = MUTED;
-      ctx.font = '600 27px sans-serif';
+      ctx.font = '600 25px sans-serif';
       ctx.fillText('—', ox, curY);
     }
-    curY += 20;
+    curY += 16;
     drawRowRule(curY);
-    curY += 48;
+    curY += 40;
   }
 
   // Free Offer (shown only when an offer is selected/entered)
-  if (d.freeOffer && curY < footTop - 56) {
+  if (d.freeOffer && curY < footTop - 48) {
     drawKvLabel('Free Offer', curY);
-    ctx.font = '800 25px sans-serif';
-    const fw = Math.min(ctx.measureText(d.freeOffer).width + 28, valW);
-    const fx = d.align === 'center' ? valX + (valW - fw) / 2 : valX;
-    ctx.fillStyle = '#CCFBF1';
-    ctx.strokeStyle = '#99F6E4';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.roundRect(fx, curY - 26, fw, 36, 7);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = TEAL;
-    ctx.textAlign = 'center';
-    ctx.fillText(d.freeOffer, fx + fw / 2, curY, fw - 16);
-    curY += 20;
+    ctx.font = '800 22px sans-serif';
+    const freeLines = wrapTextLines(d.freeOffer, valW - 24);
+    if (freeLines.length <= 1) {
+      const fw = Math.min(ctx.measureText(d.freeOffer).width + 26, valW);
+      const fx = d.align === 'center' ? valX + (valW - fw) / 2 : valX;
+      ctx.fillStyle = '#CCFBF1';
+      ctx.strokeStyle = '#99F6E4';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(fx, curY - 23, fw, 32, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = TEAL;
+      ctx.textAlign = 'center';
+      ctx.fillText(d.freeOffer, fx + fw / 2, curY);
+      curY += 16;
+    } else {
+      const boxH = freeLines.length * 26 + 8;
+      ctx.fillStyle = '#CCFBF1';
+      ctx.strokeStyle = '#99F6E4';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(valX, curY - 23, valW, boxH, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = TEAL;
+      const ny = drawWrappedText(d.freeOffer, valX + 10, curY, valW - 20, 26, 3, d.align);
+      curY = ny - 26 + 18;
+    }
     drawRowRule(curY);
-    curY += 48;
+    curY += 40;
   }
 
   // Exchange Offer
-  if (d.showExchangeOffer && curY < footTop - 56) {
+  if (d.showExchangeOffer && curY < footTop - 48) {
     drawKvLabel('Exchange Offer', curY);
     if (d.exchangeOffer) {
-      ctx.font = '800 24px sans-serif';
-      const ew = Math.min(ctx.measureText(d.exchangeOffer).width + 28, valW);
-      const ex = d.align === 'center' ? valX + (valW - ew) / 2 : valX;
-      ctx.fillStyle = '#FEF3C7';
-      ctx.strokeStyle = '#FCD34D';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.roundRect(ex, curY - 26, ew, 36, 7);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#92400E';
-      ctx.textAlign = 'center';
-      ctx.fillText(d.exchangeOffer, ex + ew / 2, curY, ew - 16);
+      ctx.font = '800 22px sans-serif';
+      const exLines = wrapTextLines(d.exchangeOffer, valW - 24);
+      if (exLines.length <= 1) {
+        const ew = Math.min(ctx.measureText(d.exchangeOffer).width + 26, valW);
+        const ex = d.align === 'center' ? valX + (valW - ew) / 2 : valX;
+        ctx.fillStyle = '#FEF3C7';
+        ctx.strokeStyle = '#FCD34D';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(ex, curY - 23, ew, 32, 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#92400E';
+        ctx.textAlign = 'center';
+        ctx.fillText(d.exchangeOffer, ex + ew / 2, curY);
+        curY += 16;
+      } else {
+        const boxH = exLines.length * 26 + 8;
+        ctx.fillStyle = '#FEF3C7';
+        ctx.strokeStyle = '#FCD34D';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(valX, curY - 23, valW, boxH, 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#92400E';
+        const ny = drawWrappedText(d.exchangeOffer, valX + 10, curY, valW - 20, 26, 3, d.align);
+        curY = ny - 26 + 18;
+      }
     } else {
       ctx.fillStyle = MUTED;
-      ctx.font = '600 27px sans-serif';
+      ctx.font = '600 25px sans-serif';
       ctx.textAlign = d.align === 'center' ? 'center' : 'left';
       ctx.fillText('—', d.align === 'center' ? valX + valW / 2 : valX, curY);
+      curY += 16;
     }
-    curY += 20;
     drawRowRule(curY);
-    curY += 48;
+    curY += 40;
   }
 
-  // Key Features (Royal Blue bullet dot)
-  if (d.showFeatures && curY < footTop - 40) {
+  // Key Features (smaller font, wrapped across lines cleanly without ellipsis)
+  if (d.showFeatures && curY < footTop - 28) {
     drawKvLabel('Key Features', curY);
-    const lines = d.features.length ? d.features.slice(0, 4) : ['—'];
+    const lines = d.features.length ? d.features : ['—'];
     const isPh = d.features.length === 0;
-    ctx.font = '600 26px sans-serif';
-    ctx.textAlign = d.align === 'center' ? 'center' : 'left';
+    const availH = Math.max(40, footTop - curY - 8);
+    let featPx = 20;
+    let featLineH = 25;
+    ctx.font = `600 ${featPx}px sans-serif`;
+    const measureTotalHeight = (lh) => lines.reduce((sum, item) => {
+      const wrapped = wrapTextLines(item, d.align === 'center' ? valW : valW - 22);
+      return sum + wrapped.length * lh + 4;
+    }, 0);
+    if (measureTotalHeight(featLineH) > availH) {
+      featPx = 18;
+      featLineH = 22;
+      ctx.font = `600 ${featPx}px sans-serif`;
+    }
     let fy = curY;
     for (const item of lines) {
-      if (fy > footTop - 18) break;
+      if (fy > footTop - 16) break;
+      const wrapped = wrapTextLines(item, d.align === 'center' ? valW - 18 : valW - 22);
       if (d.align === 'center') {
+        ctx.textAlign = 'center';
         ctx.fillStyle = isPh ? MUTED : DARK;
-        ctx.fillText(`• ${item}`, valX + valW / 2, fy, valW);
+        wrapped.forEach((ln, idx) => {
+          if (fy > footTop - 14) return;
+          ctx.fillText(idx === 0 ? `• ${ln}` : ln, valX + valW / 2, fy);
+          fy += featLineH;
+        });
       } else {
+        ctx.textAlign = 'left';
         ctx.fillStyle = BLUE;
         ctx.fillText('•', valX, fy);
         ctx.fillStyle = isPh ? MUTED : DARK;
-        ctx.fillText(item, valX + 20, fy, valW - 20);
+        for (const ln of wrapped) {
+          if (fy > footTop - 14) break;
+          ctx.fillText(ln, valX + 20, fy);
+          fy += featLineH;
+        }
       }
-      fy += 35;
+      fy += 4;
     }
   }
 
